@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { CodeCard } from "@/components/vault/CodeCard";
+import { CodeRow } from "@/components/vault/CodeRow";
+import { CodeTimer } from "@/components/vault/CodeTimer";
 import { useCodeClock } from "@/components/vault/useCodeClock";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
@@ -56,7 +57,7 @@ export default function KoderScreen() {
       <FlatList
         data={shown}
         keyExtractor={(a) => a.id}
-        renderItem={({ item }) => <CodeCard account={item} counter={counter} onRemove={remove} />}
+        renderItem={({ item }) => <CodeRow account={item} counter={counter} onRemove={remove} />}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -65,14 +66,14 @@ export default function KoderScreen() {
           readable,
           {
             flexGrow: 1,
-            paddingHorizontal: space.margin,
             paddingTop: space.stack,
             paddingBottom: (Platform.OS === "web" ? clearance : 0) + space.group,
           },
         ]}
         ListHeaderComponent={
           accounts.length > 0 ? (
-            <Input
+            <View className="gap-inset px-margin pb-stack">
+              <Input
               value={query}
               onChangeText={setQuery}
               placeholder="Sök konto"
@@ -81,8 +82,10 @@ export default function KoderScreen() {
               autoCorrect={false}
               clearButtonMode="while-editing"
               returnKeyType="search"
-              className="mb-inset text-[17px]"
-            />
+              className="text-[17px]"
+              />
+              <CodeTimer counter={counter} />
+            </View>
           ) : undefined
         }
         ListEmptyComponent={
@@ -93,14 +96,14 @@ export default function KoderScreen() {
               action={{ label: "Lägg till konto", onPress: add }}
             />
           ) : (
-            <Text className="mt-group text-center text-[15px] text-muted-foreground">
+            <Text className="mt-group px-margin text-center text-[15px] text-muted-foreground">
               Inget konto matchar ”{query.trim()}”.
             </Text>
           )
         }
         ListFooterComponent={
           accounts.length > 0 ? (
-            <View className="mt-group gap-item">
+            <View className="mt-group gap-item px-margin">
               <Button variant="tinted" onPress={add} className="min-h-[52px]">
                 + Lägg till konto
               </Button>
@@ -121,5 +124,5 @@ export default function KoderScreen() {
 }
 
 function Separator() {
-  return <View style={{ height: space.item }} />;
+  return <View className="ml-margin h-hairline bg-border" />;
 }

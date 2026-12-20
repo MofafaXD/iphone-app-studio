@@ -2,7 +2,11 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 
-import { radius, useThemeColors } from "@/lib/theme";
+import { palette, radius } from "@/lib/theme";
+
+// A QR code is black on white in either appearance.
+const ink = palette.light.foreground;
+const paper = palette.light.background;
 
 const CELLS = 25;
 
@@ -12,7 +16,6 @@ function inFinder(x: number, y: number): boolean {
 
 /** A QR-like pattern for the simulated BankID step; it encodes nothing. */
 export function QrCode({ size = 176, seed = 7 }: { size?: number; seed?: number }) {
-  const c = useThemeColors();
   const cell = size / CELLS;
 
   const cells = useMemo(() => {
@@ -38,14 +41,14 @@ export function QrCode({ size = 176, seed = 7 }: { size?: number; seed?: number 
 
   return (
     <View
-      style={{ padding: 12, borderRadius: radius.control, backgroundColor: "#ffffff" }}
+      style={{ padding: 12, borderRadius: radius.control, backgroundColor: paper }}
       accessible
       accessibilityRole="image"
       accessibilityLabel="QR-kod för BankID"
     >
       <Svg width={size} height={size}>
         {cells.map(({ x, y }) => (
-          <Rect key={`${x}-${y}`} x={x * cell} y={y * cell} width={cell + 0.3} height={cell + 0.3} fill={c.background} />
+          <Rect key={`${x}-${y}`} x={x * cell} y={y * cell} width={cell + 0.3} height={cell + 0.3} fill={ink} />
         ))}
         {finders.map(({ x, y }) => (
           <Rect
@@ -55,7 +58,7 @@ export function QrCode({ size = 176, seed = 7 }: { size?: number; seed?: number 
             width={6 * cell}
             height={6 * cell}
             rx={cell}
-            stroke={c.background}
+            stroke={ink}
             strokeWidth={cell}
             fill="none"
           />
@@ -68,7 +71,7 @@ export function QrCode({ size = 176, seed = 7 }: { size?: number; seed?: number 
             width={3 * cell}
             height={3 * cell}
             rx={cell * 0.6}
-            fill={c.background}
+            fill={ink}
           />
         ))}
       </Svg>

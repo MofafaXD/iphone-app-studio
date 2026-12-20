@@ -11,13 +11,12 @@ import { useThemeColors } from "@/lib/theme";
 import { groupCode, totp } from "@/lib/totp";
 import type { Account } from "@/lib/vault";
 
-import { CodeRing } from "./CodeRing";
-import { Monogram } from "./Monogram";
+import { mono } from "./mono";
 
 type Props = { account: Account; counter: number; onRemove: (account: Account) => void };
 
-/** One account: its current code, the time it has left, and copy on a tap anywhere on the card. */
-export const CodeCard = memo(function CodeCard({ account, counter, onRemove }: Props) {
+/** One account as a line on the code card: its name, its code, and copy on a tap anywhere on the row. */
+export const CodeRow = memo(function CodeRow({ account, counter, onRemove }: Props) {
   const c = useThemeColors();
   const toast = useToast();
   const [copied, setCopied] = useState(false);
@@ -56,40 +55,36 @@ export const CodeCard = memo(function CodeCard({ account, counter, onRemove }: P
       onAccessibilityAction={(e) => {
         if (e.nativeEvent.actionName === "delete") onRemove(account);
       }}
-      className="rounded-card border-hairline border-white/10 bg-card p-inset active:bg-secondary"
+      className="px-margin py-inset active:bg-secondary"
     >
-      <View className="flex-row items-center gap-item">
-        <Monogram name={account.service} />
-        <View className="flex-1">
-          <Text className="text-[17px] font-semibold leading-[22px]">{account.service}</Text>
-          <Text className="text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
-            {account.user}
-          </Text>
-        </View>
-        <CodeRing counter={counter} />
-      </View>
+      <Text className="text-[17px] font-semibold leading-[22px]" numberOfLines={1}>
+        {account.service}
+      </Text>
+      <Text className="text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+        {account.user}
+      </Text>
 
-      <View className="mt-item flex-row items-center justify-between gap-item">
+      <View className="mt-stack flex-row items-center justify-between gap-item">
         <Text
-          className="text-[34px] font-semibold leading-[42px]"
-          style={{ fontVariant: ["tabular-nums"], letterSpacing: 1, color: copied ? c.success : c.foreground }}
+          className="text-[38px] leading-[46px]"
+          style={{ fontFamily: mono, fontWeight: "700", color: copied ? c.success : c.foreground }}
         >
           {groupCode(code)}
         </Text>
         <View
           className={
             copied
-              ? "min-h-[44px] flex-row items-center gap-inline rounded-control bg-success/15 px-inset"
-              : "min-h-[44px] flex-row items-center gap-inline rounded-control bg-primary/15 px-inset"
+              ? "min-h-[36px] flex-row items-center gap-inline rounded-control bg-success/15 px-item"
+              : "min-h-[36px] flex-row items-center gap-inline rounded-control bg-secondary px-item"
           }
         >
           <SymbolView
             {...symbolProps(copied ? "checkmark" : "doc.on.doc")}
             size={16}
-            tintColor={copied ? c.success : c.primary}
+            tintColor={copied ? c.success : c.foreground}
             style={{ width: 16, height: 16 }}
           />
-          <Text className={copied ? "text-[15px] font-semibold text-success" : "text-[15px] font-semibold text-primary"}>
+          <Text className={copied ? "text-[15px] font-semibold text-success" : "text-[15px] font-semibold"}>
             {copied ? "Kopierad!" : "Kopiera"}
           </Text>
         </View>

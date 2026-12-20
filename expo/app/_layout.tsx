@@ -87,7 +87,7 @@ export default function RootLayout() {
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
                 <OSBridge />
-                <StatusBar style="light" />
+                <StatusBar style="auto" />
                 <VaultProvider>
                   <Gate />
                 </VaultProvider>

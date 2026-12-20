@@ -3,42 +3,46 @@
 @tailwind utilities;
 
 /* RGB channels so tailwind.config.ts can add alpha; lib/theme.ts mirrors them as hex. */
-/* Nyckel is dark in both appearances: a vault opened anywhere, graphite-blue ground, BankID cyan, green for verified. */
+/* Nyckel: ink on plain ground like a printed code card; the yellow of a key tag only where the vault is locked. */
 @layer base {
   :root {
-    --background: 11 15 25;
-    --foreground: 241 245 249;
-    --card: 17 24 39;
-    --card-foreground: 241 245 249;
-    --primary: 56 189 248;
-    --primary-foreground: 6 32 46;
-    --secondary: 27 36 54;
-    --secondary-foreground: 241 245 249;
-    --muted: 27 36 54;
-    --muted-foreground: 148 163 184;
-    --destructive: 248 113 113;
-    --destructive-foreground: 42 10 10;
-    --border: 38 48 70;
-    --input: 27 36 54;
-    --success: 52 211 153;
+    --background: 255 255 255;
+    --foreground: 17 17 17;
+    --card: 246 246 244;
+    --card-foreground: 17 17 17;
+    --primary: 17 17 17;
+    --primary-foreground: 255 255 255;
+    --secondary: 240 240 238;
+    --secondary-foreground: 17 17 17;
+    --muted: 240 240 238;
+    --muted-foreground: 95 95 90;
+    --destructive: 196 22 28;
+    --destructive-foreground: 255 255 255;
+    --border: 228 228 224;
+    --input: 240 240 238;
+    --success: 10 122 75;
+    --key: 255 212 0;
+    --key-foreground: 17 17 17;
   }
 
   .dark:root {
-    --background: 11 15 25;
-    --foreground: 241 245 249;
-    --card: 17 24 39;
-    --card-foreground: 241 245 249;
-    --primary: 56 189 248;
-    --primary-foreground: 6 32 46;
-    --secondary: 27 36 54;
-    --secondary-foreground: 241 245 249;
-    --muted: 27 36 54;
-    --muted-foreground: 148 163 184;
-    --destructive: 248 113 113;
-    --destructive-foreground: 42 10 10;
-    --border: 38 48 70;
-    --input: 27 36 54;
+    --background: 12 12 11;
+    --foreground: 244 244 241;
+    --card: 23 23 22;
+    --card-foreground: 244 244 241;
+    --primary: 244 244 241;
+    --primary-foreground: 17 17 17;
+    --secondary: 30 30 29;
+    --secondary-foreground: 244 244 241;
+    --muted: 30 30 29;
+    --muted-foreground: 163 163 158;
+    --destructive: 255 107 96;
+    --destructive-foreground: 17 17 17;
+    --border: 44 44 42;
+    --input: 30 30 29;
     --success: 52 211 153;
+    --key: 255 212 0;
+    --key-foreground: 17 17 17;
   }
 }
 

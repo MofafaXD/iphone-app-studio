@@ -53,11 +53,12 @@ export function VerifyModal({ method, onDone, onCancel }: Props) {
         <Pressable
           accessibilityLabel="Avbryt"
           onPress={onCancel}
-          style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(3,6,12,0.72)" }}
+          className="bg-black/50"
+          style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
         />
         <View
           style={{
-            backgroundColor: c.card,
+            backgroundColor: c.background,
             borderTopLeftRadius: radius.hero,
             borderTopRightRadius: radius.hero,
             paddingTop: space.group,
@@ -84,7 +85,7 @@ export function VerifyModal({ method, onDone, onCancel }: Props) {
               <SymbolView
                 name={{ ios: "faceid", android: "face", web: "face" }}
                 size={80}
-                tintColor={c.primary}
+                tintColor={c.foreground}
                 style={{ width: 80, height: 80 }}
                 animationSpec={{ effect: { type: "pulse" }, repeating: true }}
               />
@@ -107,7 +108,7 @@ export function VerifyModal({ method, onDone, onCancel }: Props) {
           <View style={{ minHeight: 44, alignSelf: "stretch", justifyContent: "center" }}>
             {verified ? null : bankid ? (
               <View className="flex-row items-center justify-center gap-stack">
-                <ActivityIndicator color={c.primary} />
+                <ActivityIndicator color={c.foreground} />
                 <Text className="text-[15px] text-muted-foreground">Väntar på BankID…</Text>
               </View>
             ) : null}

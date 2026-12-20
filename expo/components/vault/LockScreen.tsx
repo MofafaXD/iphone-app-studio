@@ -1,3 +1,4 @@
+import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -12,7 +13,7 @@ import { useVault } from "@/lib/vault";
 
 import { VerifyModal, type VerifyMethod } from "./VerifyModal";
 
-/** The closed vault: no fields, only the two ways in. */
+/** The closed vault, yellow as a key tag in either appearance: no fields, only the two ways in. */
 export function LockScreen() {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -26,61 +27,46 @@ export function LockScreen() {
 
   return (
     <View
-      className="flex-1 bg-background"
-      style={{ paddingTop: insets.top, paddingBottom: insets.bottom + space.margin }}
+      className="flex-1 bg-key"
+      style={{ paddingTop: insets.top + space.inset, paddingBottom: insets.bottom + space.margin }}
     >
+      <StatusBar style="dark" />
       <View style={[{ flex: 1, paddingHorizontal: space.margin }, readable]}>
-        <View className="flex-1 items-center justify-center gap-inset">
-          <View
-            className="items-center justify-center rounded-hero border-hairline border-white/10 bg-card"
-            style={{ width: 112, height: 112 }}
+        <View className="flex-row items-center gap-stack">
+          <SymbolView {...symbolProps("lock.fill")} size={16} tintColor={c.keyForeground} style={{ width: 16, height: 16 }} />
+          <Text className="text-[15px] font-semibold leading-[20px] text-key-foreground">Valvet är låst</Text>
+        </View>
+
+        <View className="flex-1 justify-end pb-group">
+          <Text
+            accessibilityRole="header"
+            className="text-[76px] leading-[88px] text-key-foreground"
+            style={{ fontWeight: "900", letterSpacing: -3.5 }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
           >
-            <SymbolView {...symbolProps("key.fill")} size={52} tintColor={c.primary} style={{ width: 52, height: 52 }} />
-          </View>
-          <View className="items-center gap-stack">
-            <Text
-              accessibilityRole="header"
-              className="text-[44px] font-bold leading-[52px]"
-              style={{ letterSpacing: -1.2 }}
-            >
-              Nyckel
-            </Text>
-            <Text className="text-center text-[17px] leading-[22px] text-muted-foreground">
-              Dina tvåstegskoder, låsta bakom{"\n"}BankID och biometri.
-            </Text>
-          </View>
+            Nyckel
+          </Text>
+          <Text className="mt-inline text-[17px] leading-[22px] text-key-foreground">
+            Dina tvåstegskoder. Inga lösenord, inga SMS-koder.
+          </Text>
         </View>
 
         <View className="gap-item">
           <Pressable
             accessibilityRole="button"
             onPress={() => start("bankid")}
-            className="min-h-[56px] flex-row items-center justify-center gap-stack rounded-control bg-primary px-inset active:opacity-80"
+            className="min-h-[56px] items-center justify-center rounded-control bg-key-foreground px-inset active:opacity-80"
           >
-            <SymbolView
-              {...symbolProps("qrcode")}
-              size={20}
-              tintColor={c.primaryForeground}
-              style={{ width: 20, height: 20 }}
-            />
-            <Text className="text-[17px] font-semibold text-primary-foreground">Lås upp med BankID</Text>
+            <Text className="text-[17px] font-semibold text-key">Lås upp med BankID</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             onPress={() => start("biometri")}
-            className="min-h-[56px] flex-row items-center justify-center gap-stack rounded-control bg-primary/15 px-inset active:bg-primary/20"
+            className="min-h-[56px] items-center justify-center rounded-control bg-key-foreground/10 px-inset active:bg-key-foreground/20"
           >
-            <SymbolView
-              name={{ ios: "faceid", android: "face", web: "face" }}
-              size={20}
-              tintColor={c.primary}
-              style={{ width: 20, height: 20 }}
-            />
-            <Text className="text-[17px] font-semibold text-primary">Lås upp med Face ID</Text>
+            <Text className="text-[17px] font-semibold text-key-foreground">Lås upp med Face ID</Text>
           </Pressable>
-          <Text className="mt-stack text-center text-[13px] leading-[18px] text-muted-foreground">
-            Inga lösenord och inga SMS-koder.
-          </Text>
         </View>
       </View>
 

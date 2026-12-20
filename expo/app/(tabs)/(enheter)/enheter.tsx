@@ -50,49 +50,35 @@ export default function EnheterScreen() {
             paddingBottom: (Platform.OS === "web" ? clearance : 0) + space.group,
           },
         ]}
-        ListHeaderComponent={
-          <Text accessibilityRole="header" className="mb-item text-[13px] font-semibold uppercase text-muted-foreground">
-            Kopplade enheter
-          </Text>
-        }
-        renderItem={({ item, index }) => (
-          <DeviceRow device={item} first={index === 0} last={index === devices.length - 1} />
-        )}
+        renderItem={({ item }) => <DeviceRow device={item} />}
+        ItemSeparatorComponent={Separator}
         ListFooterComponent={
           <View>
-            <Button variant="tinted" onPress={() => setVerifying(true)} className="mt-item min-h-[52px]">
+            <Button variant="tinted" onPress={() => setVerifying(true)} className="mt-inset min-h-[52px]">
               Lägg till dator eller enhet
             </Button>
             <Text className="mt-stack text-center text-[13px] leading-[18px] text-muted-foreground">
               Kräver verifiering med BankID.
             </Text>
 
-            <View className="mt-group rounded-card border-hairline border-white/10 bg-card p-inset">
-              <View className="flex-row items-center gap-stack">
-                <SymbolView
-                  {...symbolProps("lock.fill")}
-                  size={20}
-                  tintColor={c.success}
-                  style={{ width: 20, height: 20 }}
-                />
-                <Text className="flex-1 text-[17px] font-semibold leading-[22px]">Så skyddas ditt valv</Text>
-              </View>
-              <View className="mt-item gap-stack">
-                {principles.map((line) => (
-                  <View key={line} className="flex-row gap-stack">
-                    <SymbolView
-                      {...symbolProps("checkmark")}
-                      size={16}
-                      tintColor={c.success}
-                      style={{ width: 16, height: 16, marginTop: 2 }}
-                    />
-                    <Text className="flex-1 text-[15px] leading-[20px] text-muted-foreground">{line}</Text>
-                  </View>
-                ))}
-              </View>
+            <Text accessibilityRole="header" className="mt-group text-[22px] font-bold leading-[28px]">
+              Så skyddas ditt valv
+            </Text>
+            <View className="mt-item gap-stack">
+              {principles.map((line) => (
+                <View key={line} className="flex-row gap-stack">
+                  <SymbolView
+                    {...symbolProps("checkmark")}
+                    size={16}
+                    tintColor={c.success}
+                    style={{ width: 16, height: 16, marginTop: 2 }}
+                  />
+                  <Text className="flex-1 text-[15px] leading-[20px] text-muted-foreground">{line}</Text>
+                </View>
+              ))}
             </View>
 
-            <Text className="mt-inset text-center text-[13px] leading-[18px] text-muted-foreground">
+            <Text className="mt-group text-[13px] leading-[18px] text-muted-foreground">
               Valvet låses automatiskt efter {AUTOLOCK_MINUTES} minuter och när du lämnar appen.
             </Text>
           </View>
@@ -103,38 +89,31 @@ export default function EnheterScreen() {
   );
 }
 
-function DeviceRow({ device, first, last }: { device: Device; first: boolean; last: boolean }) {
+function Separator() {
+  return <View className="ml-[36px] h-hairline bg-border" />;
+}
+
+function DeviceRow({ device }: { device: Device }) {
   const c = useThemeColors();
   const phone = /iphone|ipad/i.test(device.name);
   return (
-    <View
-      className="bg-card px-inset"
-      style={{
-        borderTopLeftRadius: first ? 22 : 0,
-        borderTopRightRadius: first ? 22 : 0,
-        borderBottomLeftRadius: last ? 22 : 0,
-        borderBottomRightRadius: last ? 22 : 0,
-      }}
-    >
-      <View className="min-h-[64px] flex-row items-center gap-item py-item">
-        <SymbolView
-          {...symbolProps(phone ? "iphone" : "tv", { android: phone ? "smartphone" : "computer" })}
-          size={24}
-          tintColor={c.foreground}
-          style={{ width: 24, height: 24 }}
-        />
-        <View className="flex-1">
-          <Text className="text-[17px] leading-[22px]">{device.name}</Text>
-          <Text className="text-[13px] leading-[18px] text-muted-foreground">
-            {device.current ? `Den här enheten, ${device.method.toLowerCase()}` : device.method}
-          </Text>
-        </View>
-        <View className="flex-row items-center gap-inline">
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.success }} />
-          <Text className="text-[13px] font-semibold text-success">Verifierad</Text>
-        </View>
+    <View className="min-h-[64px] flex-row items-center gap-item py-item">
+      <SymbolView
+        {...symbolProps(phone ? "iphone" : "tv", { android: phone ? "smartphone" : "computer" })}
+        size={24}
+        tintColor={c.foreground}
+        style={{ width: 24, height: 24 }}
+      />
+      <View className="flex-1">
+        <Text className="text-[17px] font-semibold leading-[22px]">{device.name}</Text>
+        <Text className="text-[13px] leading-[18px] text-muted-foreground">
+          {device.current ? `Den här enheten, ${device.method.toLowerCase()}` : device.method}
+        </Text>
       </View>
-      {last ? null : <View className="ml-[36px] h-hairline bg-border" />}
+      <View className="flex-row items-center gap-inline">
+        <SymbolView {...symbolProps("checkmark")} size={14} tintColor={c.success} style={{ width: 14, height: 14 }} />
+        <Text className="text-[13px] font-semibold text-success">Verifierad</Text>
+      </View>
     </View>
   );
 }

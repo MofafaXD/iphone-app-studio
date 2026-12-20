@@ -1,9 +1,6 @@
 import type { AndroidSymbol, SFSymbol } from "expo-symbols";
 
 // The one list both tab layouts map over, so Quick view and the phones cannot drift apart.
-export const accent = "#38bdf8";
-export const accentTint = "#12384c";
-
 export const tabs: {
   name: string;
   title: string;
