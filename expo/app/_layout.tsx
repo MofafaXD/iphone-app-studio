@@ -19,6 +19,9 @@ import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
+import { LockScreen } from "../components/vault/LockScreen";
+import { useThemeColors } from "../lib/theme";
+import { useVault, VaultProvider } from "../lib/vault";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
@@ -84,15 +87,10 @@ export default function RootLayout() {
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
                 <OSBridge />
-                <StatusBar style="auto" />
-                <ExpandHost>
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      ...platformStackOptions,
-                    }}
-                  />
-                </ExpandHost>
+                <StatusBar style="light" />
+                <VaultProvider>
+                  <Gate />
+                </VaultProvider>
                 <ToastHost />
               </ThemeProvider>
             </LovableSimulatorGuard>
@@ -100,5 +98,33 @@ export default function RootLayout() {
         </LovablePreviewErrorReporter>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+// The vault's screens exist only while it is open: locking unmounts them, codes and all.
+function Gate() {
+  const { unlocked } = useVault();
+  const c = useThemeColors();
+  if (!unlocked) return <LockScreen />;
+  return (
+    <ExpandHost>
+      <Stack screenOptions={{ headerShown: false, ...platformStackOptions, contentStyle: { backgroundColor: c.background } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="add"
+          options={{
+            presentation: "formSheet",
+            sheetAllowedDetents: "fitToContents",
+            sheetGrabberVisible: true,
+            headerShown: true,
+            headerShadowVisible: false,
+            title: "Lägg till konto",
+            headerTintColor: c.foreground,
+            headerTitleStyle: { color: c.foreground },
+            headerStyle: { backgroundColor: c.background },
+          }}
+        />
+      </Stack>
+    </ExpandHost>
   );
 }

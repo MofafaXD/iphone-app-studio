@@ -1,5 +1,5 @@
 import { DarkTheme, DefaultTheme, type Theme } from "expo-router";
-import { colorScheme, useColorScheme } from "nativewind";
+import { colorScheme } from "nativewind";
 import { type ColorValue, DynamicColorIOS, Platform, StyleSheet } from "react-native";
 
 export { innerRadius, radius } from "./radius";
@@ -11,47 +11,33 @@ export const space = { inline: 4, stack: 8, item: 12, inset: 16, margin: 20, gro
 export const hairline = StyleSheet.hairlineWidth;
 
 // Hex mirror of the RGB channels in global.css — change a token in both places.
-export const palette = {
-  light: {
-    background: "#f2f2f7",
-    foreground: "#000000",
-    card: "#ffffff",
-    cardForeground: "#000000",
-    primary: "#0040dd",
-    primaryForeground: "#ffffff",
-    secondary: "#e5e5ea",
-    secondaryForeground: "#000000",
-    muted: "#e5e5ea",
-    mutedForeground: "#5c5c61",
-    destructive: "#d70015",
-    destructiveForeground: "#ffffff",
-    border: "#e7e7e8",
-    input: "#e5e5ea",
-  },
-  dark: {
-    background: "#000000",
-    foreground: "#ffffff",
-    card: "#1c1c1e",
-    cardForeground: "#ffffff",
-    primary: "#409cff",
-    primaryForeground: "#000000",
-    secondary: "#2c2c2e",
-    secondaryForeground: "#ffffff",
-    muted: "#2c2c2e",
-    mutedForeground: "#98989d",
-    destructive: "#ff453a",
-    destructiveForeground: "#000000",
-    border: "#38383a",
-    input: "#2c2c2e",
-  },
+// Nyckel's idea: a quiet vault where each code drains with its ring; dark in both appearances.
+const vault = {
+  background: "#0b0f19",
+  foreground: "#f1f5f9",
+  card: "#111827",
+  cardForeground: "#f1f5f9",
+  primary: "#38bdf8",
+  primaryForeground: "#06202e",
+  secondary: "#1b2436",
+  secondaryForeground: "#f1f5f9",
+  muted: "#1b2436",
+  mutedForeground: "#94a3b8",
+  destructive: "#f87171",
+  destructiveForeground: "#2a0a0a",
+  border: "#263046",
+  input: "#1b2436",
+  success: "#34d399",
 } as const;
+
+export const palette = { light: vault, dark: vault } as const;
 
 export type ColorScheme = keyof typeof palette;
 export type ThemeColors = (typeof palette)[ColorScheme];
 
-// NativeWind's store is what `dark:` utilities read, so hook colors and utilities cannot disagree.
+// Nyckel has one appearance, so every part that asks for the scheme gets the dark one.
 export function useAppColorScheme(): ColorScheme {
-  return useColorScheme().colorScheme === "dark" ? "dark" : "light";
+  return "dark";
 }
 
 export function useThemeColors(): ThemeColors {
