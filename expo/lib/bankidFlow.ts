@@ -20,11 +20,14 @@ async function signIn(): Promise<{ subject: string } | Failure> {
     const answer = readCallback(result.url, attempt);
     if (typeof answer === "string") return answer;
     const { url, body } = tokenRequest(answer.code, attempt);
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-      body,
-    });
+    const ask = () =>
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+        body,
+      });
+    // Coming back from the BankID app the old connection can be dead; a request that never arrived is safe to resend.
+    const response = await ask().catch(ask);
     if (!response.ok) return "failed";
     const tokens = (await response.json()) as { id_token?: unknown };
     const subject = readIdToken(tokens.id_token, attempt, Math.floor(Date.now() / 1000));

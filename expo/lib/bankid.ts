@@ -10,8 +10,8 @@ export const BANKID = {
   issuer: "https://nyckel.test.idura.broker",
   clientId: "urn:my:application:identifier:717029",
   redirectUri: "p91a42d8daf4d437bb17bb89c0ba82d07://bankid",
-  /** Swedish BankID; Idura's page lets the person choose this phone or a QR code for another one. */
-  acr: "urn:grn:authn:se:bankid",
+  /** Swedish BankID in the BankID app on this same phone. */
+  acr: "urn:grn:authn:se:bankid:same-device",
 } as const;
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -78,6 +78,9 @@ export function authUrl(attempt: Attempt): string {
     code_challenge: attempt.challenge,
     code_challenge_method: "S256",
     acr_values: BANKID.acr,
+    // Without this Idura's page waits for the BankID app to reopen it in Safari, which the app's own sign-in
+    // window never sees, so it loads forever. With it the BankID app returns here and the page finishes itself.
+    login_hint: `appswitch:resumeUrl:${BANKID.redirectUri}`,
     // A remembered session must never stand in for a new BankID check.
     prompt: "login",
   })}`;
@@ -94,6 +97,12 @@ export function tokenRequest(code: string, attempt: Attempt): { url: string; bod
       code_verifier: attempt.verifier,
     }),
   };
+}
+
+/** True for the bare link the BankID app opens to bring this app back to the front; it is not a screen. */
+export function isBankIdReturn(path: string): boolean {
+  const rest = path.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").split(/[?#]/)[0];
+  return rest.replace(/^\/+|\/+$/g, "") === "bankid";
 }
 
 /** The code from the address the sign-in returned to; an answer to another attempt is refused. */

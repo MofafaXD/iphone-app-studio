@@ -4,6 +4,7 @@ import {
   authUrl,
   BANKID,
   base64url,
+  isBankIdReturn,
   mayOpen,
   newAttempt,
   ownerMark,
@@ -37,6 +38,8 @@ test("the sign-in asks for a fresh BankID check and nothing but the identity", (
   expect(url).toContain("prompt=login");
   expect(url).toContain("code_challenge_method=S256");
   expect(url).toContain(`redirect_uri=${encodeURIComponent(BANKID.redirectUri)}`);
+  expect(url).toContain("acr_values=urn%3Agrn%3Aauthn%3Ase%3Abankid%3Asame-device");
+  expect(url).toContain(`login_hint=${encodeURIComponent(`appswitch:resumeUrl:${BANKID.redirectUri}`)}`);
   expect(tokenRequest("abc", attempt).body).toContain(`code_verifier=${attempt.verifier}`);
 });
 
@@ -67,4 +70,12 @@ test("BankID opens the vault only for the person who linked it", () => {
   expect(mayOpen(linked, "person-2")).toBe("wrong_person");
   expect(mayOpen(null, "person-1")).toBe("not_linked");
   expect(linked).not.toContain("person-1");
+});
+
+test("the link the BankID app returns with is not opened as a screen", () => {
+  expect(isBankIdReturn(BANKID.redirectUri)).toBe(true);
+  expect(isBankIdReturn(`${BANKID.redirectUri}/`)).toBe(true);
+  expect(isBankIdReturn("/bankid")).toBe(true);
+  expect(isBankIdReturn("/add")).toBe(false);
+  expect(isBankIdReturn(`${BANKID.redirectUri.replace("bankid", "add")}`)).toBe(false);
 });
