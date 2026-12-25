@@ -6,3 +6,4 @@
 - [ ] Linking a computer or another device: switched off in the app until BankID is connected.
 - [x] Unlock with biometrics only: the phone's passcode does not open the vault (not tried with real Face ID: the simulator has none enrolled)
 - [x] README: the user edits and pushes it themselves; updated text given in chat, file untouched
+- [ ] Unsigned .ipa built on GitHub for Sideloadly (`.github/workflows/ios-ipa.yml`): written but never run; waits on the user starting it under Actions in the repo and reporting the result.
