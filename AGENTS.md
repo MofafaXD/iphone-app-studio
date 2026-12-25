@@ -37,3 +37,4 @@ use the editor.
 - Code generation and QR parsing live in `expo/lib/totp.ts` as plain TypeScript with tests in `totp.test.ts` (`bun test` from `expo/`). Why: the phone has no global `crypto`.
 - Newly added native packages load through `expo/lib/native.ts`, never a top-level import. Why: an install without the module would close at launch.
 - Accounts and devices are saved through `expo/lib/vault.tsx`, in secure storage on the phone. Why: authenticator keys are credentials.
+- Every way into the vault goes through `deviceCheck` in `expo/lib/unlock.ts`, and `expo/lib/vault.tsx` reads the keys from storage only on unlock and drops them on lock. Why: a stand-in check must never open the vault on a phone, and keys must not sit in memory behind the lock screen.

@@ -9,6 +9,7 @@ import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { localAuth } from "@/lib/native";
 import { symbolProps } from "@/lib/symbols";
+import { deviceCheck } from "@/lib/unlock";
 import { space, useThemeColors } from "@/lib/theme";
 import { useVault } from "@/lib/vault";
 
@@ -32,7 +33,8 @@ export function LockScreen() {
       .supportedAuthenticationTypesAsync()
       .then((types) => {
         if (types.includes(FACIAL_RECOGNITION)) return;
-        if (types.includes(FINGERPRINT)) setBiometry(Platform.OS === "ios" ? "Touch ID" : "fingeravtryck");
+        if (types.includes(FINGERPRINT))
+          setBiometry(Platform.OS === "ios" ? "Touch ID" : "fingeravtryck");
       })
       .catch(() => {});
   }, []);
@@ -44,26 +46,29 @@ export function LockScreen() {
   };
 
   const startBiometry = async () => {
-    // Quick view has no Face ID, so it keeps the stand-in check.
+    // Quick view has no Face ID, so it shows the stand-in check first.
     if (Platform.OS === "web") return start("biometri");
     tick();
     setNotice(null);
-    if (!localAuth) {
-      setNotice("Face ID kommer med nästa version av appen. Lås upp med BankID så länge.");
-      return;
-    }
-    try {
-      const result = await localAuth.authenticateAsync({ promptMessage: "Lås upp Nyckel", cancelLabel: "Avbryt" });
-      if (result.success) {
-        success();
-        unlock();
-      } else if (result.error === "not_enrolled" || result.error === "passcode_not_set" || result.error === "not_available") {
-        setNotice(`Slå på ${biometry} eller en kod i telefonens inställningar för att låsa upp här.`);
-      } else if (!/cancel/.test(result.error)) {
-        setNotice("Det gick inte att känna igen dig. Försök igen.");
-      }
-    } catch {
+    await verifyAndOpen();
+  };
+
+  // The only way in: on a phone the vault opens after the phone's own check, whichever button was used.
+  const verifyAndOpen = async () => {
+    const result = await deviceCheck(Platform.OS, localAuth);
+    if (result === "cancelled") return;
+    if (result === "unavailable") {
+      setNotice(
+        "Den här versionen av appen kan inte kontrollera vem du är. Uppdatera appen för att låsa upp.",
+      );
+    } else if (result === "not_set_up") {
+      setNotice(`Slå på ${biometry} eller en kod i telefonens inställningar för att låsa upp här.`);
+    } else if (result === "failed") {
       setNotice("Det gick inte att känna igen dig. Försök igen.");
+    } else if (await unlock()) {
+      success();
+    } else {
+      setNotice("Det gick inte att läsa valvet. Försök igen.");
     }
   };
 
@@ -75,8 +80,15 @@ export function LockScreen() {
       <StatusBar style="dark" />
       <View style={[{ flex: 1, paddingHorizontal: space.margin }, readable]}>
         <View className="flex-row items-center gap-stack">
-          <SymbolView {...symbolProps("lock.fill")} size={16} tintColor={c.keyForeground} style={{ width: 16, height: 16 }} />
-          <Text className="text-[15px] font-semibold leading-[20px] text-key-foreground">Valvet är låst</Text>
+          <SymbolView
+            {...symbolProps("lock.fill")}
+            size={16}
+            tintColor={c.keyForeground}
+            style={{ width: 16, height: 16 }}
+          />
+          <Text className="text-[15px] font-semibold leading-[20px] text-key-foreground">
+            Valvet är låst
+          </Text>
         </View>
 
         <View className="flex-1 justify-end pb-group">
@@ -107,10 +119,15 @@ export function LockScreen() {
             onPress={startBiometry}
             className="min-h-[56px] items-center justify-center rounded-control bg-key-foreground/10 px-inset active:bg-key-foreground/20"
           >
-            <Text className="text-[17px] font-semibold text-key-foreground">Lås upp med {biometry}</Text>
+            <Text className="text-[17px] font-semibold text-key-foreground">
+              Lås upp med {biometry}
+            </Text>
           </Pressable>
           {notice ? (
-            <Text accessibilityLiveRegion="polite" className="text-center text-[15px] leading-[20px] text-key-foreground">
+            <Text
+              accessibilityLiveRegion="polite"
+              className="text-center text-[15px] leading-[20px] text-key-foreground"
+            >
               {notice}
             </Text>
           ) : null}
@@ -122,7 +139,7 @@ export function LockScreen() {
         onCancel={() => setMethod(null)}
         onDone={() => {
           setMethod(null);
-          unlock();
+          void verifyAndOpen();
         }}
       />
     </View>

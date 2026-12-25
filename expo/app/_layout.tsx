@@ -5,8 +5,8 @@ import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
-import { useLayoutEffect } from "react";
-import { Platform } from "react-native";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { AppState, Platform, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
@@ -48,7 +48,9 @@ function findHomeRoute(routeFiles: string[]): string | undefined {
   const group = groups[0];
   // Expo Router splits an array group such as "(home,search)" into routes named per member.
   if (group?.includes(",")) return undefined;
-  return routeFiles.some((file) => file.startsWith(`./${group}/_layout.`)) ? group : `${group}/index`;
+  return routeFiles.some((file) => file.startsWith(`./${group}/_layout.`))
+    ? group
+    : `${group}/index`;
 }
 
 export const unstable_settings = {
@@ -105,26 +107,44 @@ export default function RootLayout() {
 function Gate() {
   const { unlocked } = useVault();
   const c = useThemeColors();
+  // Covers the codes the moment the app leaves the foreground, so the app switcher's picture shows none.
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const sub = AppState.addEventListener("change", (state) => setAway(state !== "active"));
+    return () => sub.remove();
+  }, []);
   if (!unlocked) return <LockScreen />;
   return (
-    <ExpandHost>
-      <Stack screenOptions={{ headerShown: false, ...platformStackOptions, contentStyle: { backgroundColor: c.background } }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="add"
-          options={{
-            presentation: "formSheet",
-            sheetAllowedDetents: "fitToContents",
-            sheetGrabberVisible: true,
-            headerShown: true,
-            headerShadowVisible: false,
-            title: "Lägg till konto",
-            headerTintColor: c.foreground,
-            headerTitleStyle: { color: c.foreground },
-            headerStyle: { backgroundColor: c.background },
+    <>
+      <ExpandHost>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            ...platformStackOptions,
+            contentStyle: { backgroundColor: c.background },
           }}
-        />
-      </Stack>
-    </ExpandHost>
+        >
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="add"
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: "fitToContents",
+              sheetGrabberVisible: true,
+              headerShown: true,
+              headerShadowVisible: false,
+              title: "Lägg till konto",
+              headerTintColor: c.foreground,
+              headerTitleStyle: { color: c.foreground },
+              headerStyle: { backgroundColor: c.background },
+            }}
+          />
+        </Stack>
+      </ExpandHost>
+      {away ? (
+        <View pointerEvents="none" className="bg-key" style={StyleSheet.absoluteFill} />
+      ) : null}
+    </>
   );
 }
