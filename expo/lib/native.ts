@@ -7,6 +7,8 @@ type SecureStoreModule = typeof import("expo-secure-store");
 type LocalAuthModule = typeof import("expo-local-authentication");
 type CameraModule = typeof import("expo-camera");
 type ScreenCaptureModule = typeof import("expo-screen-capture");
+type CryptoModule = typeof import("expo-crypto");
+type WebBrowserModule = typeof import("expo-web-browser");
 
 export const clipboard: ClipboardModule | null =
   Platform.OS === "web" || requireOptionalNativeModule("ExpoClipboard") ? require("expo-clipboard") : null;
@@ -26,3 +28,11 @@ export const camera: CameraModule | null =
 /** Stops screenshots and screen recordings of the codes; an install from before it was added has none. */
 export const screenCapture: ScreenCaptureModule | null =
   Platform.OS !== "web" && requireOptionalNativeModule("ExpoScreenCapture") ? require("expo-screen-capture") : null;
+
+/** Secure random numbers for the BankID sign-in. */
+export const crypto: CryptoModule | null =
+  Platform.OS === "web" || requireOptionalNativeModule("ExpoCrypto") ? require("expo-crypto") : null;
+
+/** The phone's own sign-in window, where the BankID check runs; Quick view cannot return from it to the app. */
+export const webBrowser: WebBrowserModule | null =
+  Platform.OS !== "web" && requireOptionalNativeModule("ExpoWebBrowser") ? require("expo-web-browser") : null;
