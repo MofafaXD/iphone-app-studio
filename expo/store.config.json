@@ -1,0 +1,36 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Nyckel: Authenticator",
+        "subtitle": "Säkra koder och inloggning",
+        "description": "Nyckel samlar dina inloggningskoder på ett ställe och skyddar dem på din telefon.\n\nLägg till ett konto genom att skanna en QR-kod med kameran eller genom att ange hemlig nyckel manuellt. Därefter visas dina engångskoder i en tydlig lista, redo att kopiera med ett tryck.\n\nDitt valv skyddas med den lösning som finns inbyggd i telefonen, till exempel ansiktsigenkänning eller fingeravtryck. Känsliga uppgifter sparas i telefonens säkra lagring.\n\nI fliken Enheter ser du vilken telefon som används just nu och får en förklaring av hur valvet skyddas.\n\nEnkelt, snabbt och utan krångel.",
+        "keywords": [
+          "tvåfaktor",
+          "2FA",
+          "engångskod",
+          "lösenord",
+          "valv",
+          "konto",
+          "skydd",
+          "QR",
+          "biometri",
+          "kod",
+          "säkerhet",
+          "verifiering"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Nyckel: Authenticator",
+        "shortDescription": "Samla dina inloggningskoder i ett valv skyddat med biometri.",
+        "fullDescription": "Nyckel är en autentiseringsapp som samlar dina engångskoder för tvåfaktorsinloggning på ett ställe. Appen gör det enkelt att hålla kontona säkra utan att du behöver minnas eller skriva av långa koder.\n\nLägg till ett konto på några sekunder. Skanna QR-koden med kameran eller ange den hemliga nyckeln för hand. Kontot dyker upp i listan med en kod som du kopierar med ett enda tryck.\n\nValvet låses upp med telefonens egen biometri, till exempel fingeravtryck eller ansiktsigenkänning. Känsliga uppgifter lagras i den säkra lagringen på enheten, så att bara du kommer åt dem.\n\nI fliken Enheter ser du vilken telefon som används och får en förklaring av hur skyddet fungerar.\n\nFunktioner i korthet:\n- Engångskoder för tvåfaktorsautentisering\n- Skanning av QR-kod med kameran\n- Manuell inmatning av hemlig nyckel\n- Kopiering av kod med ett tryck\n- Upplåsning med biometri\n- Säker lagring på telefonen\n\nVälj en enkel och trygg lösning för dina inloggningar och ha alla koder nära till hands när du behöver dem."
+      }
+    }
+  }
+}
