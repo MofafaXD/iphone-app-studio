@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+# Nyckel
+
+- The app is an Expo phone app under `expo/`; the TanStack Start web app at the root exists only as its future server and has no pages of its own. All vault data stays on the device. Why: the user asked for an iPhone app.
+- The server runs on Cloudflare Workers and cannot present a TLS client certificate, so BankID's own API (test or production) is not called from it; BankID needs a broker with a key-based API. Why: BankID requires mutual TLS.
+- The vault's screens are mounted only while it is unlocked (`Gate` in `expo/app/_layout.tsx`); locking unmounts them. Why: codes must not stay in memory or on screen behind the lock screen.
+- Code generation and QR parsing live in `expo/lib/totp.ts` as plain TypeScript with tests in `totp.test.ts` (`bun test` from `expo/`). Why: the phone has no global `crypto`.
+- Newly added native packages load through `expo/lib/native.ts`, never a top-level import. Why: an install without the module would close at launch.
+- Accounts and devices are saved through `expo/lib/vault.tsx`, in secure storage on the phone. Why: authenticator keys are credentials.
