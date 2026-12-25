@@ -132,12 +132,6 @@ function Gate() {
               presentation: "formSheet",
               sheetAllowedDetents: "fitToContents",
               sheetGrabberVisible: true,
-              headerShown: true,
-              headerShadowVisible: false,
-              title: "Lägg till konto",
-              headerTintColor: c.foreground,
-              headerTitleStyle: { color: c.foreground },
-              headerStyle: { backgroundColor: c.background },
             }}
           />
         </Stack>

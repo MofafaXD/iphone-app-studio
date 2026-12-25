@@ -6,87 +6,26 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { AppState, Platform } from "react-native";
 
 import { secureStore } from "./native";
 import { cleanSecret } from "./totp";
+import { type Account, openVault } from "./vaultData";
 
-export type Account = {
-  id: string;
-  service: string;
-  user: string;
-  secret: string;
-  sample?: boolean;
-};
-export type Device = { id: string; name: string; method: string; current?: boolean };
+export type { Account };
 
 const STORE_KEY = "nyckel.vault.v1";
 /** The vault locks itself this long after it was opened. */
 export const AUTOLOCK_MINUTES = 5;
 
-const sampleAccounts: Account[] = [
-  {
-    id: "s-google",
-    service: "Google",
-    user: "elin.lindqvist@gmail.com",
-    secret: "JBSWY3DPEHPK3PXPJBSWY3DP",
-    sample: true,
-  },
-  {
-    id: "s-github",
-    service: "GitHub",
-    user: "elinlindqvist",
-    secret: "KRSXG5CTMVRXEZLUKRSXG5CT",
-    sample: true,
-  },
-  {
-    id: "s-avanza",
-    service: "Avanza",
-    user: "elin.lindqvist",
-    secret: "MFRGGZDFMZTWQ2LKMFRGGZDF",
-    sample: true,
-  },
-  {
-    id: "s-discord",
-    service: "Discord",
-    user: "elin#4471",
-    secret: "ONSWG4TFOQ2DEMZVONSWG4TF",
-    sample: true,
-  },
-  {
-    id: "s-microsoft",
-    service: "Microsoft",
-    user: "elin@lindqvist.se",
-    secret: "NBSWY3DPO5XXE3DENBSWY3DP",
-    sample: true,
-  },
-];
-
-const sampleDevices: Device[] = [
-  { id: "d-iphone", name: "iPhone 15 Pro", method: "Biometri aktiv", current: true },
-  { id: "d-windows", name: "Windows-dator", method: "Windows Hello" },
-];
-
-/** Devices a simulated BankID check can link, in the order they are offered. */
-const linkable = [
-  { name: "MacBook Air", method: "Touch ID" },
-  { name: "iPad", method: "Face ID" },
-  { name: "Jobbdator", method: "Windows Hello" },
-];
-
-type Stored = { accounts: Account[]; devices: Device[] };
-
-async function read(): Promise<Stored | null> {
-  const raw = secureStore
-    ? await secureStore.getItemAsync(STORE_KEY)
-    : await AsyncStorage.getItem(STORE_KEY);
-  return raw ? (JSON.parse(raw) as Stored) : null;
+async function read(): Promise<string | null> {
+  return secureStore ? secureStore.getItemAsync(STORE_KEY) : AsyncStorage.getItem(STORE_KEY);
 }
 
-async function write(value: Stored) {
-  const raw = JSON.stringify(value);
+async function write(raw: string) {
   // Readable only while the phone is unlocked, and never copied to a backup or another device.
   if (secureStore)
     await secureStore.setItemAsync(STORE_KEY, raw, {
@@ -104,13 +43,12 @@ type Vault = {
   unlock: () => Promise<boolean>;
   lock: () => void;
   accounts: Account[];
-  devices: Device[];
+  /** True while the latest change is not saved on the phone. */
+  saveFailed: boolean;
   addAccount: (input: { service: string; user: string; secret: string }) => Account;
   removeAccount: (id: string) => void;
   restoreAccount: (account: Account, index: number) => void;
   clearSamples: () => void;
-  addDevice: () => Device;
-  removeDevice: (id: string) => void;
 };
 
 const VaultContext = createContext<Vault | null>(null);
@@ -119,25 +57,32 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const [unlocked, setUnlocked] = useState(false);
   // The keys are in memory only while the vault is open: read on unlock, dropped on lock.
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [devices, setDevices] = useState<Device[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  // Saves run one after another, so an older list can never land on top of a newer one.
+  const saving = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
-    if (loaded) write({ accounts, devices }).catch(() => {});
-  }, [loaded, accounts, devices]);
+    if (!loaded) return;
+    const raw = JSON.stringify({ accounts });
+    saving.current = saving.current
+      .then(() => write(raw))
+      .then(
+        () => setSaveFailed(false),
+        () => setSaveFailed(true),
+      );
+  }, [loaded, accounts]);
 
   const lock = useCallback(() => {
     setUnlocked(false);
     setLoaded(false);
     setAccounts([]);
-    setDevices([]);
+    setSaveFailed(false);
   }, []);
 
   const unlock = useCallback(async () => {
     try {
-      const stored = await read();
-      setAccounts(stored?.accounts ?? sampleAccounts);
-      setDevices(stored?.devices ?? sampleDevices);
+      setAccounts(openVault(await read(), Platform.OS));
       setLoaded(true);
       setUnlocked(true);
       return true;
@@ -169,7 +114,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       unlock,
       lock,
       accounts,
-      devices,
+      saveFailed,
       addAccount: ({ service, user, secret }) => {
         const account: Account = {
           id: newId("a"),
@@ -189,18 +134,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
           return next;
         }),
       clearSamples: () => setAccounts((list) => list.filter((a) => !a.sample)),
-      addDevice: () => {
-        const pick = linkable.find((d) => !devices.some((have) => have.name === d.name)) ?? {
-          name: `Dator ${devices.length}`,
-          method: "Windows Hello",
-        };
-        const device: Device = { id: newId("d"), ...pick };
-        setDevices((list) => [...list, device]);
-        return device;
-      },
-      removeDevice: (id) => setDevices((list) => list.filter((d) => d.id !== id)),
     }),
-    [unlocked, unlock, lock, accounts, devices],
+    [unlocked, unlock, lock, accounts, saveFailed],
   );
 
   return <VaultContext.Provider value={value}>{children}</VaultContext.Provider>;

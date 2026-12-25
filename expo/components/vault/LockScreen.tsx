@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -13,47 +13,27 @@ import { deviceCheck } from "@/lib/unlock";
 import { space, useThemeColors } from "@/lib/theme";
 import { useVault } from "@/lib/vault";
 
-import { VerifyModal, type VerifyMethod } from "./VerifyModal";
+import { useBiometryName } from "./useBiometryName";
+import { VerifyModal } from "./VerifyModal";
 
-/** The closed vault, yellow as a key tag in either appearance: no fields, only the two ways in. */
+/** The closed vault, yellow as a key tag in either appearance: no fields, only the ways in. */
 export function LockScreen() {
   const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const { unlock } = useVault();
-  const [method, setMethod] = useState<VerifyMethod | null>(null);
-
-  const [biometry, setBiometry] = useState("Face ID");
+  const [standIn, setStandIn] = useState(false);
+  const biometry = useBiometryName();
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Name the check this phone really has.
-  useEffect(() => {
-    if (!localAuth) return;
-    const { FACIAL_RECOGNITION, FINGERPRINT } = localAuth.AuthenticationType;
-    localAuth
-      .supportedAuthenticationTypesAsync()
-      .then((types) => {
-        if (types.includes(FACIAL_RECOGNITION)) return;
-        if (types.includes(FINGERPRINT))
-          setBiometry(Platform.OS === "ios" ? "Touch ID" : "fingeravtryck");
-      })
-      .catch(() => {});
-  }, []);
-
-  const start = (next: VerifyMethod) => {
+  const startUnlock = async () => {
     tick();
     setNotice(null);
-    setMethod(next);
-  };
-
-  const startBiometry = async () => {
-    // Quick view has no Face ID, so it shows the stand-in check first.
-    if (Platform.OS === "web") return start("biometri");
-    tick();
-    setNotice(null);
+    // Quick view has no Face ID, so it shows a stand-in for the phone's prompt first.
+    if (Platform.OS === "web") return setStandIn(true);
     await verifyAndOpen();
   };
 
-  // The only way in: on a phone the vault opens after the phone's own check, whichever button was used.
+  // The only way in: on a phone the vault opens after the phone's biometric check, never its passcode.
   const verifyAndOpen = async () => {
     const result = await deviceCheck(Platform.OS, localAuth);
     if (result === "cancelled") return;
@@ -62,7 +42,11 @@ export function LockScreen() {
         "Den här versionen av appen kan inte kontrollera vem du är. Uppdatera appen för att låsa upp.",
       );
     } else if (result === "not_set_up") {
-      setNotice(`Slå på ${biometry} eller en kod i telefonens inställningar för att låsa upp här.`);
+      setNotice(
+        "Slå på Face ID eller Touch ID i telefonens inställningar. Valvet öppnas inte med telefonens kod.",
+      );
+    } else if (result === "locked_out") {
+      setNotice("För många försök. Lås telefonen, lås upp den igen och försök sedan på nytt.");
     } else if (result === "failed") {
       setNotice("Det gick inte att känna igen dig. Försök igen.");
     } else if (await unlock()) {
@@ -109,20 +93,22 @@ export function LockScreen() {
         <View className="gap-item">
           <Pressable
             accessibilityRole="button"
-            onPress={() => start("bankid")}
+            onPress={startUnlock}
             className="min-h-[56px] items-center justify-center rounded-control bg-key-foreground px-inset active:opacity-80"
           >
-            <Text className="text-[17px] font-semibold text-key">Lås upp med BankID</Text>
+            <Text className="text-[17px] font-semibold text-key">Lås upp med {biometry}</Text>
           </Pressable>
-          <Pressable
+          {/* BankID is not connected yet; it must never look as if it checked anyone. */}
+          <View
+            accessible
             accessibilityRole="button"
-            onPress={startBiometry}
-            className="min-h-[56px] items-center justify-center rounded-control bg-key-foreground/10 px-inset active:bg-key-foreground/20"
+            accessibilityState={{ disabled: true }}
+            accessibilityLabel="Lås upp med BankID. Kommer i en senare version."
+            className="min-h-[56px] items-center justify-center rounded-control bg-key-foreground/10 px-inset py-stack opacity-60"
           >
-            <Text className="text-[17px] font-semibold text-key-foreground">
-              Lås upp med {biometry}
-            </Text>
-          </Pressable>
+            <Text className="text-[17px] font-semibold text-key-foreground">Lås upp med BankID</Text>
+            <Text className="text-[13px] leading-[18px] text-key-foreground">Kommer i en senare version</Text>
+          </View>
           {notice ? (
             <Text
               accessibilityLiveRegion="polite"
@@ -135,10 +121,10 @@ export function LockScreen() {
       </View>
 
       <VerifyModal
-        method={method}
-        onCancel={() => setMethod(null)}
+        visible={standIn}
+        onCancel={() => setStandIn(false)}
         onDone={() => {
-          setMethod(null);
+          setStandIn(false);
           void verifyAndOpen();
         }}
       />
