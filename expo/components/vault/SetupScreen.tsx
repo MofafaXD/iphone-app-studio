@@ -5,7 +5,8 @@ import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Text } from "@/components/ui/Text";
-import { linkBankId } from "@/lib/bankidFlow";
+import { createWithBankId } from "@/lib/bankidFlow";
+import { bindFace } from "@/lib/faceBindingFlow";
 import { success, tick } from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
@@ -16,7 +17,7 @@ import { useVault } from "@/lib/vault";
 
 import { useBiometryName } from "./useBiometryName";
 
-/** The first start: signing in with BankID creates the vault and links that BankID to it. */
+/** The first start: signing in with BankID creates the vault and links that BankID to it, for good. */
 export function SetupScreen({ onDone }: { onDone: () => void }) {
   const c = useThemeColors();
   const t = useT();
@@ -35,13 +36,14 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
       passPreviewSetup();
     } else {
       setBusy(true);
-      const result = await linkBankId();
+      const result = await createWithBankId();
       setBusy(false);
       if (result === "cancelled") return;
       if (result !== "ok") return setNotice(t(result === "unavailable" ? "bankid.oldApp" : "bankid.failed"));
     }
     // The vault now exists for this person; if it cannot be opened right away the lock screen takes over.
     if (await unlock()) success();
+    void bindFace();
     onDone();
   };
 

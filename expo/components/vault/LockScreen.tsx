@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Text } from "@/components/ui/Text";
 import { bankIdCheck } from "@/lib/bankidFlow";
+import { bindFace, faceCheck } from "@/lib/faceBindingFlow";
 import { success, tick } from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
@@ -18,6 +19,14 @@ import { useVault } from "@/lib/vault";
 import { useBiometryName } from "./useBiometryName";
 import { VerifyModal } from "./VerifyModal";
 
+const checkNotice = {
+  unavailable: "lock.oldApp",
+  not_set_up: "lock.notSetUp",
+  locked_out: "lock.lockedOut",
+  failed: "lock.notRecognised",
+  changed: "lock.faceChanged",
+} as const;
+
 /** The closed vault, yellow as a key tag in either appearance: no fields, only the ways in. */
 export function LockScreen() {
   const c = useThemeColors();
@@ -29,23 +38,31 @@ export function LockScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [bankIdBusy, setBankIdBusy] = useState(false);
 
-  // The second way in: a fresh BankID check by the person who linked their BankID while the vault was open.
+  // A vault from before BankID gets its BankID here, once, and only if the phone's own check agrees.
+  const confirmOwner = async () => {
+    const result = await deviceCheck(Platform.OS, localAuth, { prompt: t("lock.confirmOwner"), cancel: t("cancel") });
+    if (result === "ok") return true;
+    if (result !== "cancelled") setNotice(t(checkNotice[result], { biometry }));
+    return false;
+  };
+
+  // The second way in: a fresh BankID check by the person the vault belongs to.
   const startBankId = async () => {
     tick();
     setNotice(null);
     setBankIdBusy(true);
-    const result = await bankIdCheck();
+    const result = await bankIdCheck(confirmOwner);
     setBankIdBusy(false);
     if (result === "cancelled") return;
     if (result === "unavailable") {
       setNotice(t(Platform.OS === "web" ? "bankid.phoneOnly" : "bankid.oldApp"));
-    } else if (result === "not_linked") {
-      setNotice(t("lock.notLinked", { biometry }));
     } else if (result === "wrong_person") {
       setNotice(t("lock.wrongPerson"));
     } else if (result === "failed") {
       setNotice(t("bankid.failed"));
     } else if (await unlock()) {
+      // BankID is the way back in after a Face ID change, so it also ties the vault to the Face ID of today.
+      void bindFace();
       success();
     } else {
       setNotice(t("lock.readFailed"));
@@ -62,16 +79,10 @@ export function LockScreen() {
 
   // On a phone the vault opens after the phone's biometric check, never its passcode.
   const verifyAndOpen = async () => {
-    const result = await deviceCheck(Platform.OS, localAuth, { prompt: t("lock.prompt"), cancel: t("cancel") });
+    const result = await faceCheck({ prompt: t("lock.prompt"), cancel: t("cancel") });
     if (result === "cancelled") return;
-    if (result === "unavailable") {
-      setNotice(t("lock.oldApp"));
-    } else if (result === "not_set_up") {
-      setNotice(t("lock.notSetUp"));
-    } else if (result === "locked_out") {
-      setNotice(t("lock.lockedOut"));
-    } else if (result === "failed") {
-      setNotice(t("lock.notRecognised"));
+    if (result !== "ok") {
+      setNotice(t(checkNotice[result], { biometry }));
     } else if (await unlock()) {
       success();
     } else {

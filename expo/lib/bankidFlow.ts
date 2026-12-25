@@ -48,15 +48,10 @@ export async function isBankIdLinked(): Promise<boolean> {
 /** True when this app can run a BankID check at all (not in Quick view, not in an install from before BankID). */
 export const bankIdAvailable = Boolean(crypto && webBrowser && secureStore);
 
-/**
- * Links the person who signs in as the only one BankID opens the vault for. Call it only from the open vault.
- * The result is saved here, not by the screen: opening the BankID app locks the vault and unmounts the screen.
- */
-export async function linkBankId(): Promise<"ok" | Failure> {
-  const result = await signIn();
-  if (typeof result === "string") return result;
+/** The link is written once and there is no way to remove or replace it: the vault keeps the BankID it got. */
+async function saveOwner(subject: string): Promise<"ok" | "failed"> {
   try {
-    await secureStore!.setItemAsync(OWNER_KEY, ownerMark(result.subject), {
+    await secureStore!.setItemAsync(OWNER_KEY, ownerMark(subject), {
       keychainAccessible: secureStore!.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     });
     notify();
@@ -66,13 +61,27 @@ export async function linkBankId(): Promise<"ok" | Failure> {
   }
 }
 
-export async function unlinkBankId(): Promise<void> {
-  await secureStore?.deleteItemAsync(OWNER_KEY);
-  notify();
+/** The start screen: the person who signs in becomes the only one BankID opens the new vault for. */
+export async function createWithBankId(): Promise<"ok" | Failure> {
+  if (!bankIdAvailable) return "unavailable";
+  try {
+    // Never replaces a link that is already there.
+    if (await linkedOwner()) return "failed";
+  } catch {
+    return "failed";
+  }
+  const result = await signIn();
+  return typeof result === "string" ? result : saveOwner(result.subject);
 }
 
-/** The BankID way into the vault: a fresh BankID check by the person who linked it. */
-export async function bankIdCheck(): Promise<"ok" | "not_linked" | "wrong_person" | Failure> {
+/**
+ * The BankID way into the vault: a fresh BankID check by the person the vault belongs to.
+ * A vault from before BankID has nobody linked; its first BankID sign-in links that person, but only after
+ * `confirmOwner` (the phone's biometric check) has shown that the phone's owner is the one signing in.
+ */
+export async function bankIdCheck(
+  confirmOwner: () => Promise<boolean>,
+): Promise<"ok" | "wrong_person" | Failure> {
   if (!bankIdAvailable) return "unavailable";
   let linked: string | null;
   try {
@@ -80,10 +89,14 @@ export async function bankIdCheck(): Promise<"ok" | "not_linked" | "wrong_person
   } catch {
     return "failed";
   }
-  // Asked before BankID opens: without a linked person there is nobody to compare with.
-  if (!linked) return "not_linked";
   const result = await signIn();
-  return typeof result === "string" ? result : mayOpen(linked, result.subject);
+  if (typeof result === "string") return result;
+  if (linked) {
+    const verdict = mayOpen(linked, result.subject);
+    return verdict === "not_linked" ? "failed" : verdict;
+  }
+  if (!(await confirmOwner())) return "cancelled";
+  return saveOwner(result.subject);
 }
 
 const listeners = new Set<() => void>();

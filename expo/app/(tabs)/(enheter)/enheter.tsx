@@ -1,14 +1,12 @@
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
 import { Platform, ScrollView, View } from "react-native";
 
 import { useTabBarClearance } from "@/components/floating-tab-bar";
 import { HeaderActions, SegmentedControl } from "@/components/native";
-import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useBiometryName } from "@/components/vault/useBiometryName";
 import { type Appearance, setAppearance, useAppearance } from "@/lib/appearance";
-import { bankIdAvailable, linkBankId, unlinkBankId, useBankIdLinked } from "@/lib/bankidFlow";
+import { bankIdAvailable, useBankIdLinked } from "@/lib/bankidFlow";
 import { type LanguageChoice, setLanguage, useLanguageChoice, useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { symbolProps } from "@/lib/symbols";
@@ -42,17 +40,6 @@ export default function EnheterScreen() {
     { label: "English", value: "en" },
   ];
   const linked = useBankIdLinked();
-  const [busy, setBusy] = useState(false);
-  const [bankIdNotice, setBankIdNotice] = useState<string | null>(null);
-
-  const link = async () => {
-    setBankIdNotice(null);
-    setBusy(true);
-    // Opening the BankID app locks the vault, so this screen is usually gone when the answer comes; it is saved anyway.
-    const result = await linkBankId();
-    setBusy(false);
-    if (result === "failed") setBankIdNotice(t("bankid.failed"));
-  };
 
   return (
     <>
@@ -86,26 +73,18 @@ export default function EnheterScreen() {
           BankID
         </Text>
         <Text className="mt-stack text-[15px] leading-[20px] text-muted-foreground">
-          {linked ? t("devices.bankIdLinked") : t("devices.bankIdIntro")}
+          {/* Read-only on purpose: the BankID is set when the vault is created and cannot be changed here. */}
+          {!bankIdAvailable
+            ? t("bankid.phoneOnly")
+            : linked
+              ? t("devices.bankIdLinked")
+              : linked === false
+                ? t("devices.bankIdNone")
+                : " "}
         </Text>
-        <View className="mt-item">
-          {linked ? (
-            <Button variant="tinted" onPress={() => void unlinkBankId()}>
-              {t("devices.unlink")}
-            </Button>
-          ) : (
-            <Button disabled={!bankIdAvailable || busy} onPress={link} className={bankIdAvailable ? "" : "opacity-60"}>
-              {busy ? t("bankid.waiting") : t("devices.link")}
-            </Button>
-          )}
-        </View>
-        <Text
-          accessibilityLiveRegion="polite"
-          className="mt-stack text-[13px] leading-[18px] text-muted-foreground"
-        >
-          {bankIdNotice ??
-            (bankIdAvailable ? t("devices.testNote") : t("devices.phoneOnly"))}
-        </Text>
+        {bankIdAvailable ? (
+          <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">{t("devices.testNote")}</Text>
+        ) : null}
 
         <Text accessibilityRole="header" className="mt-group text-[22px] font-bold leading-[28px]">
           {t("devices.appearance")}
