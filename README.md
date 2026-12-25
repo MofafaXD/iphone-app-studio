@@ -13,13 +13,18 @@ Nyckel is a Swedish two-factor authenticator for iPhone. It holds the keys for y
 
 - The keys never leave the phone. They are saved in the phone's secure storage, readable only while the phone is unlocked and left out of backups.
 - The keys are read into memory only when the vault is opened and dropped when it locks.
-- Nothing opens the vault on a phone without Face ID, Touch ID or the phone's passcode.
+- Nothing opens the vault on a phone without Face ID, Touch ID or BankID.
 - The code screen is covered when the app leaves the foreground.
 
 ## Not finished
 
 - BankID is a stand-in. The BankID button shows a mock step and then asks for Face ID; no real BankID check is made.
 - Linking other devices is a mock.
+
+## What and why BankID?
+
+- BankID is a Swedish gouvermnetal application used mostly for bank apps to identify who you are securaly.
+- The reson why we use BankID is due to the fact it a widely adopted application by the swedish population. Making it easy to adopt and use our app, thous giving the abilty for all swedes to have acesss to secure 2FA.
 
 ## Code
 
