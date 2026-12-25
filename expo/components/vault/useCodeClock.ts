@@ -31,3 +31,24 @@ export function useCodeClock(): number {
 
   return counter;
 }
+
+/** The time in whole seconds, for accounts whose codes do not follow the shared 30-second clock; stands still when off. */
+export function useSeconds(enabled: boolean): number {
+  const [seconds, setSeconds] = useState(() => Math.floor(Date.now() / 1000));
+
+  useEffect(() => {
+    if (!enabled) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      timer = setTimeout(() => {
+        setSeconds(Math.floor(Date.now() / 1000));
+        arm();
+      }, 1000 - (Date.now() % 1000) + 20);
+    };
+    setSeconds(Math.floor(Date.now() / 1000));
+    arm();
+    return () => clearTimeout(timer);
+  }, [enabled]);
+
+  return seconds;
+}

@@ -6,6 +6,7 @@ type ClipboardModule = typeof import("expo-clipboard");
 type SecureStoreModule = typeof import("expo-secure-store");
 type LocalAuthModule = typeof import("expo-local-authentication");
 type CameraModule = typeof import("expo-camera");
+type ScreenCaptureModule = typeof import("expo-screen-capture");
 
 export const clipboard: ClipboardModule | null =
   Platform.OS === "web" || requireOptionalNativeModule("ExpoClipboard") ? require("expo-clipboard") : null;
@@ -21,3 +22,7 @@ export const localAuth: LocalAuthModule | null =
 
 export const camera: CameraModule | null =
   Platform.OS === "web" || requireOptionalNativeModule("ExpoCamera") ? require("expo-camera") : null;
+
+/** Stops screenshots and screen recordings of the codes; an install from before it was added has none. */
+export const screenCapture: ScreenCaptureModule | null =
+  Platform.OS !== "web" && requireOptionalNativeModule("ExpoScreenCapture") ? require("expo-screen-capture") : null;

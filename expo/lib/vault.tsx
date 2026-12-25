@@ -12,14 +12,16 @@ import {
 import { AppState, Platform } from "react-native";
 
 import { secureStore } from "./native";
-import { cleanSecret } from "./totp";
+import { cleanSecret, type OtpSettings, settingsOf } from "./totp";
 import { type Account, openVault } from "./vaultData";
 
 export type { Account };
 
 const STORE_KEY = "nyckel.vault.v1";
-/** The vault locks itself this long after it was opened. */
-export const AUTOLOCK_MINUTES = 5;
+/** The vault locks itself this long after the last touch. */
+export const AUTOLOCK_MINUTES = 2;
+
+export type NewAccount = { service: string; user: string; secret: string } & OtpSettings;
 
 async function read(): Promise<string | null> {
   return secureStore ? secureStore.getItemAsync(STORE_KEY) : AsyncStorage.getItem(STORE_KEY);
@@ -37,6 +39,23 @@ async function write(raw: string) {
 let nextId = 0;
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${nextId++}`;
 
+function toAccount({ service, user, secret, ...settings }: NewAccount): Account {
+  return { id: newId("a"), service: service.trim(), user: user.trim(), secret: cleanSecret(secret), ...settings };
+}
+
+/** Two entries are the same account when they would show the same codes. */
+export function sameAccount(a: { secret: string } & OtpSettings, b: { secret: string } & OtpSettings): boolean {
+  const x = settingsOf(a);
+  const y = settingsOf(b);
+  return (
+    cleanSecret(a.secret) === cleanSecret(b.secret) &&
+    x.type === y.type &&
+    x.algorithm === y.algorithm &&
+    x.digits === y.digits &&
+    (x.type === "hotp" || x.period === y.period)
+  );
+}
+
 type Vault = {
   unlocked: boolean;
   /** Reads the vault from the phone and opens it; false when it could not be read. */
@@ -45,7 +64,13 @@ type Vault = {
   accounts: Account[];
   /** True while the latest change is not saved on the phone. */
   saveFailed: boolean;
-  addAccount: (input: { service: string; user: string; secret: string }) => Account;
+  addAccount: (input: NewAccount) => Account;
+  /** Adds every account that is not in the vault yet; returns how many were added. */
+  addAccounts: (inputs: NewAccount[]) => number;
+  /** Moves a counter-based account on to its next code. */
+  nextCode: (id: string) => void;
+  /** Tells the vault it is being used, which puts off the autolock. */
+  touch: () => void;
   removeAccount: (id: string) => void;
   restoreAccount: (account: Account, index: number) => void;
   clearSamples: () => void;
@@ -61,6 +86,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const [saveFailed, setSaveFailed] = useState(false);
   // Saves run one after another, so an older list can never land on top of a newer one.
   const saving = useRef<Promise<void>>(Promise.resolve());
+  const lastTouch = useRef(0);
+  const touch = useCallback(() => {
+    lastTouch.current = Date.now();
+  }, []);
 
   useEffect(() => {
     if (!loaded) return;
@@ -95,7 +124,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   // Autolock: when the app leaves the screen, and a fixed time after it was opened.
   useEffect(() => {
     if (!unlocked) return;
-    const timer = setTimeout(lock, AUTOLOCK_MINUTES * 60 * 1000);
+    lastTouch.current = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - lastTouch.current >= AUTOLOCK_MINUTES * 60 * 1000) lock();
+    }, 5000);
     const sub =
       Platform.OS === "web"
         ? null
@@ -103,7 +135,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
             if (state === "background") lock();
           });
     return () => {
-      clearTimeout(timer);
+      clearInterval(timer);
       sub?.remove();
     };
   }, [unlocked, lock]);
@@ -115,16 +147,23 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       lock,
       accounts,
       saveFailed,
-      addAccount: ({ service, user, secret }) => {
-        const account: Account = {
-          id: newId("a"),
-          service: service.trim(),
-          user: user.trim(),
-          secret: cleanSecret(secret),
-        };
+      addAccount: (input) => {
+        const account = toAccount(input);
         setAccounts((list) => [account, ...list]);
         return account;
       },
+      addAccounts: (inputs) => {
+        const fresh: Account[] = [];
+        for (const input of inputs) {
+          const account = toAccount(input);
+          if (![...accounts, ...fresh].some((a) => sameAccount(a, account))) fresh.push(account);
+        }
+        if (fresh.length > 0) setAccounts((list) => [...fresh, ...list]);
+        return fresh.length;
+      },
+      nextCode: (id) =>
+        setAccounts((list) => list.map((a) => (a.id === id ? { ...a, counter: settingsOf(a).counter + 1 } : a))),
+      touch,
       removeAccount: (id) => setAccounts((list) => list.filter((a) => a.id !== id)),
       restoreAccount: (account, index) =>
         setAccounts((list) => {
@@ -135,7 +174,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         }),
       clearSamples: () => setAccounts((list) => list.filter((a) => !a.sample)),
     }),
-    [unlocked, unlock, lock, accounts, saveFailed],
+    [unlocked, unlock, lock, accounts, saveFailed, touch],
   );
 
   return <VaultContext.Provider value={value}>{children}</VaultContext.Provider>;

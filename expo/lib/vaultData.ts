@@ -1,10 +1,12 @@
+import { ALGORITHMS, type OtpSettings } from "./totp";
+
 export type Account = {
   id: string;
   service: string;
   user: string;
   secret: string;
   sample?: boolean;
-};
+} & OtpSettings;
 
 /** Made-up accounts so Quick view has something to show; a phone never gets them. */
 export const sampleAccounts: Account[] = [
@@ -22,7 +24,12 @@ function isAccount(value: unknown): value is Account {
     typeof a.id === "string" &&
     typeof a.service === "string" &&
     typeof a.user === "string" &&
-    typeof a.secret === "string"
+    typeof a.secret === "string" &&
+    (a.type === undefined || a.type === "totp" || a.type === "hotp") &&
+    (a.algorithm === undefined || ALGORITHMS.includes(a.algorithm as never)) &&
+    (a.digits === undefined || a.digits === 6 || a.digits === 8) &&
+    (a.period === undefined || (typeof a.period === "number" && a.period >= 1)) &&
+    (a.counter === undefined || (typeof a.counter === "number" && a.counter >= 0))
   );
 }
 

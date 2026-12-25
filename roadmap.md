@@ -7,3 +7,8 @@
 - [x] Unlock with biometrics only: the phone's passcode does not open the vault (not tried with real Face ID: the simulator has none enrolled)
 - [x] README: the user edits and pushes it themselves; updated text given in chat, file untouched
 - [ ] Unsigned .ipa built on GitHub for Sideloadly (`.github/workflows/ios-ipa.yml`): written but never run; waits on the user starting it under Actions in the repo and reporting the result.
+- [x] Add-account button text readable; swipe a row away to delete (no long press) (checked in Quick view, not on an iPhone)
+- [x] Google Authenticator protocols: TOTP + HOTP, SHA-1/256/512, 6 or 8 digits, any period, import of Google Authenticator's export QR (export import covered by a test only, not scanned from a real Google Authenticator)
+- [x] Security: clipboard expiry, screen-capture block, inactivity lock (phone parts not tried on an iPhone; the screen-capture block needs a new .ipa)
+- [ ] Binding the accounts to the current Face ID (lost for good if Face ID changes): waits on the user's yes or no; not done until they say yes.
+- [x] Appearance choice: light, dark or automatic (follows the phone), on the Enheter tab

@@ -47,7 +47,7 @@ export function CodeTimer({ counter }: { counter: number }) {
           {seconds} s
         </Text>
       </View>
-      <View className="mt-stack h-[4px] overflow-hidden rounded-full bg-foreground/10">
+      <View className="mt-stack h-[4px] overflow-hidden rounded-full bg-secondary">
         <Animated.View style={[{ height: 4, borderRadius: 2, backgroundColor: c.foreground }, fill]} />
       </View>
     </View>

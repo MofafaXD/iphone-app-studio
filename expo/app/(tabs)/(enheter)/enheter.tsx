@@ -2,9 +2,10 @@ import { SymbolView } from "expo-symbols";
 import { Platform, ScrollView, View } from "react-native";
 
 import { useTabBarClearance } from "@/components/floating-tab-bar";
-import { HeaderActions } from "@/components/native";
+import { HeaderActions, SegmentedControl } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useBiometryName } from "@/components/vault/useBiometryName";
+import { type Appearance, setAppearance, useAppearance } from "@/lib/appearance";
 import { readable } from "@/lib/layout";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
@@ -14,6 +15,13 @@ const principles = [
   "Nycklarna sparas bara på den här telefonen, i dess säkra lagring.",
   "Ingenting skickas till någon server och inga lösenord lagras.",
   "Valvet öppnas bara med Face ID eller fingeravtryck, aldrig med en kod eller ett lösenord.",
+  "Koderna går inte att fotografera eller spela in från skärmen, och en kopierad kod lämnar inte telefonen.",
+];
+
+const appearances: { label: string; value: Appearance }[] = [
+  { label: "Automatiskt", value: "system" },
+  { label: "Ljust", value: "light" },
+  { label: "Mörkt", value: "dark" },
 ];
 
 export default function EnheterScreen() {
@@ -21,6 +29,7 @@ export default function EnheterScreen() {
   const clearance = useTabBarClearance();
   const { lock } = useVault();
   const biometry = useBiometryName();
+  const appearance = useAppearance();
 
   return (
     <>
@@ -55,12 +64,22 @@ export default function EnheterScreen() {
           accessible
           accessibilityRole="button"
           accessibilityState={{ disabled: true }}
-          className="mt-inset min-h-[52px] items-center justify-center rounded-control bg-primary/15 px-inset opacity-50"
+          className="mt-inset min-h-[52px] items-center justify-center rounded-control bg-secondary px-inset opacity-60"
         >
-          <Text className="font-semibold text-primary">Lägg till dator eller enhet</Text>
+          <Text className="font-semibold text-foreground">Lägg till dator eller enhet</Text>
         </View>
         <Text className="mt-stack text-center text-[13px] leading-[18px] text-muted-foreground">
           Kommer i en senare version, tillsammans med BankID.
+        </Text>
+
+        <Text accessibilityRole="header" className="mt-group text-[22px] font-bold leading-[28px]">
+          Utseende
+        </Text>
+        <View className="mt-item">
+          <SegmentedControl options={appearances} value={appearance} onChange={setAppearance} />
+        </View>
+        <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">
+          Automatiskt följer det läge telefonen är inställd på.
         </Text>
 
         <Text accessibilityRole="header" className="mt-group text-[22px] font-bold leading-[28px]">
@@ -81,7 +100,7 @@ export default function EnheterScreen() {
         </View>
 
         <Text className="mt-group text-[13px] leading-[18px] text-muted-foreground">
-          Valvet låses automatiskt efter {AUTOLOCK_MINUTES} minuter och när du lämnar appen.
+          Valvet låses automatiskt när du inte har rört appen på {AUTOLOCK_MINUTES} minuter och när du lämnar den.
         </Text>
       </ScrollView>
     </>

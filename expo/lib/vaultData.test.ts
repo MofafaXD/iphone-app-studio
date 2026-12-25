@@ -19,3 +19,12 @@ test("a damaged vault stays closed instead of being replaced", () => {
   expect(() => openVault("{}", "ios")).toThrow();
   expect(() => openVault(JSON.stringify({ accounts: [{ id: "a-1" }] }), "ios")).toThrow();
 });
+
+test("an account keeps its own code settings, and unknown ones keep the vault closed", () => {
+  const accounts = [
+    { id: "a-1", service: "Bank", user: "", secret: "JBSWY3DPEHPK3PXP", type: "hotp", counter: 4, algorithm: "SHA512", digits: 8 },
+  ];
+  expect(openVault(JSON.stringify({ accounts }), "ios")).toEqual(accounts as never);
+  const odd = [{ id: "a-1", service: "Bank", user: "", secret: "JBSWY3DPEHPK3PXP", algorithm: "MD5" }];
+  expect(() => openVault(JSON.stringify({ accounts: odd }), "ios")).toThrow();
+});

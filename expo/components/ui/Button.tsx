@@ -1,34 +1,32 @@
-import { Pressable, type PressableProps } from "react-native";
+import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 
+import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 import { Text } from "./Text";
 
-interface ButtonProps extends PressableProps {
+interface ButtonProps extends Omit<PressableProps, "style"> {
   // Use tinted for secondary actions, not outline.
   variant?: "default" | "tinted" | "ghost";
   children: string;
+  style?: StyleProp<ViewStyle>;
 }
 
-const baseStyles = "min-h-[44px] items-center justify-center rounded-control px-4 py-3";
+const baseStyles = "min-h-[44px] items-center justify-center rounded-control px-4 py-3 active:opacity-70";
 
-// Tinted pressed state stops at 18% in dark mode: the label falls under 4.5:1 on a card beyond that.
-const variantStyles = {
-  default: "bg-primary active:bg-primary/90",
-  tinted: "bg-primary/15 active:bg-primary/20 dark:active:bg-primary/[0.18]",
-  ghost: "active:bg-secondary",
-};
-
-const textVariantStyles = {
-  default: "font-semibold text-primary-foreground",
-  tinted: "font-semibold text-primary",
-  ghost: "text-primary",
-};
-
-export function Button({ variant = "default", children, className, ...props }: ButtonProps) {
+export function Button({ variant = "default", children, className, style, ...props }: ButtonProps) {
+  const c = useThemeColors();
+  // Solid grounds with the label colour set outright: a see-through tint left the label hard to read on a phone.
+  const ground = variant === "default" ? c.primary : variant === "tinted" ? c.secondary : undefined;
+  const ink = variant === "default" ? c.primaryForeground : c.foreground;
   return (
-    <Pressable accessibilityRole="button" className={cn(baseStyles, variantStyles[variant], className)} {...props}>
-      <Text className={textVariantStyles[variant]}>{children}</Text>
+    <Pressable
+      accessibilityRole="button"
+      className={cn(baseStyles, className)}
+      style={[ground ? { backgroundColor: ground } : null, variant === "tinted" ? { borderWidth: 1, borderColor: c.border } : null, style]}
+      {...props}
+    >
+      <Text style={{ color: ink, fontWeight: variant === "ghost" ? "400" : "600" }}>{children}</Text>
     </Pressable>
   );
 }

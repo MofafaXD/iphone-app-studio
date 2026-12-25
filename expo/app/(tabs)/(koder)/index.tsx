@@ -10,18 +10,26 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { CodeRow } from "@/components/vault/CodeRow";
 import { CodeTimer } from "@/components/vault/CodeTimer";
-import { useCodeClock } from "@/components/vault/useCodeClock";
+import { useCodeClock, useSeconds } from "@/components/vault/useCodeClock";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
+import { PERIOD, settingsOf } from "@/lib/totp";
 import { type Account, useVault } from "@/lib/vault";
 
 export default function KoderScreen() {
   const router = useRouter();
   const toast = useToast();
   const clearance = useTabBarClearance();
-  const { accounts, lock, removeAccount, restoreAccount, clearSamples, saveFailed } = useVault();
+  const { accounts, lock, removeAccount, restoreAccount, clearSamples, saveFailed, nextCode } = useVault();
   const counter = useCodeClock();
+  // Accounts on the usual 30 seconds share one clock; only the others need the time by the second.
+  const ownClock = useCallback((a: Account) => {
+    const s = settingsOf(a);
+    return s.type === "totp" && s.period !== PERIOD;
+  }, []);
+  const seconds = useSeconds(accounts.some(ownClock));
+  const next = useCallback((account: Account) => nextCode(account.id), [nextCode]);
   const [query, setQuery] = useState("");
 
   const shown = useMemo(() => {
@@ -57,7 +65,9 @@ export default function KoderScreen() {
       <FlatList
         data={shown}
         keyExtractor={(a) => a.id}
-        renderItem={({ item }) => <CodeRow account={item} counter={counter} onRemove={remove} />}
+        renderItem={({ item }) => (
+          <CodeRow account={item} now={ownClock(item) ? seconds : counter * PERIOD} onRemove={remove} onNext={next} />
+        )}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -113,9 +123,12 @@ export default function KoderScreen() {
         ListFooterComponent={
           accounts.length > 0 ? (
             <View className="mt-group gap-item px-margin">
-              <Button variant="tinted" onPress={add} className="min-h-[52px]">
-                + Lägg till konto
+              <Button onPress={add} className="min-h-[52px]">
+                Lägg till konto
               </Button>
+              <Text className="text-center text-[13px] leading-[18px] text-muted-foreground">
+                Svep ett konto åt vänster för att ta bort det.
+              </Text>
               {hasSamples ? (
                 <View className="flex-row items-center justify-between gap-item">
                   <Text className="flex-1 text-[13px] leading-[18px] text-muted-foreground">Exempelkonton visas.</Text>

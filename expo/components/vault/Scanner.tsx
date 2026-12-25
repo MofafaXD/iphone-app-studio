@@ -8,9 +8,9 @@ import { Text } from "@/components/ui/Text";
 import { camera } from "@/lib/native";
 import { symbolProps } from "@/lib/symbols";
 import { palette, space, useThemeColors } from "@/lib/theme";
-import { parseOtpauth, type ScannedAccount } from "@/lib/totp";
+import { parseScan, type ScannedAccount } from "@/lib/totp";
 
-type Props = { visible: boolean; onClose: () => void; onScanned: (account: ScannedAccount) => void };
+type Props = { visible: boolean; onClose: () => void; onScanned: (accounts: ScannedAccount[]) => void };
 
 // Over the camera picture the controls are light in either appearance.
 const onPicture = palette.dark.foreground;
@@ -35,9 +35,9 @@ function ScannerBody({ cam, onClose, onScanned }: Omit<Props, "visible"> & { cam
   const read = (data: string) => {
     if (done.current || data === last.current) return;
     last.current = data;
-    const result = parseOtpauth(data);
+    const result = parseScan(data);
     if (result === "unknown") setHint("Det där är ingen kod för tvåstegsinloggning.");
-    else if (result === "unsupported") setHint("Den här tjänstens koder går inte att läsa i Nyckel än.");
+    else if (result === "unsupported") setHint("Den här sortens kod stöds inte, varken här eller i Google Authenticator.");
     else {
       done.current = true;
       onScanned(result);
@@ -70,7 +70,7 @@ function ScannerBody({ cam, onClose, onScanned }: Omit<Props, "visible"> & { cam
               <Text className="text-[17px] leading-[22px] text-muted-foreground">
                 {blocked
                   ? "Slå på kameran i Inställningar för att skanna, eller skriv in nyckeln för hand."
-                  : "Nyckel använder kameran för att läsa QR-koden som tjänsten visar. Bilden lämnar aldrig telefonen."}
+                  : "Nyckel använder kameran för att läsa QR-koden som tjänsten eller Google Authenticator visar. Bilden lämnar aldrig telefonen."}
               </Text>
             </View>
             {blocked ? (

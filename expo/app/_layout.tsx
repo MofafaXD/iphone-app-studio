@@ -21,6 +21,8 @@ import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 import { LockScreen } from "../components/vault/LockScreen";
 import { useThemeColors } from "../lib/theme";
+import { loadAppearance } from "../lib/appearance";
+import { screenCapture } from "../lib/native";
 import { useVault, VaultProvider } from "../lib/vault";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
@@ -105,7 +107,12 @@ export default function RootLayout() {
 
 // The vault's screens exist only while it is open: locking unmounts them, codes and all.
 function Gate() {
-  const { unlocked } = useVault();
+  const { unlocked, touch } = useVault();
+  useEffect(() => {
+    // No screenshots or screen recordings of the app, where the phone can stop them.
+    screenCapture?.preventScreenCaptureAsync().catch(() => {});
+    loadAppearance();
+  }, []);
   const c = useThemeColors();
   // Covers the codes the moment the app leaves the foreground, so the app switcher's picture shows none.
   const [away, setAway] = useState(false);
@@ -116,7 +123,8 @@ function Gate() {
   }, []);
   if (!unlocked) return <LockScreen />;
   return (
-    <>
+    // Any touch counts as using the vault and puts off the autolock.
+    <View style={{ flex: 1 }} onTouchStart={touch}>
       <ExpandHost>
         <Stack
           screenOptions={{
@@ -139,6 +147,6 @@ function Gate() {
       {away ? (
         <View pointerEvents="none" className="bg-key" style={StyleSheet.absoluteFill} />
       ) : null}
-    </>
+    </View>
   );
 }
