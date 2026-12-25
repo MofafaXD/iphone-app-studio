@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { cleanSecret, counterAt, groupCode, isValidSecret, totp } from "./totp";
+import { cleanSecret, counterAt, groupCode, isValidSecret, parseOtpauth, totp } from "./totp";
 
 // RFC 6238 test key "12345678901234567890" in base32.
 const KEY = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
@@ -27,4 +27,25 @@ test("keys are accepted the way people type them", () => {
 
 test("codes are shown in two groups", () => {
   expect(groupCode("482193")).toBe("482 193");
+});
+
+test("a scanned authenticator QR code becomes an account", () => {
+  expect(parseOtpauth("otpauth://totp/GitHub:elin%40lindqvist.se?secret=gezdgnbvgy3tqojq&issuer=GitHub")).toEqual({
+    service: "GitHub",
+    user: "elin@lindqvist.se",
+    secret: "GEZDGNBVGY3TQOJQ",
+  });
+  expect(parseOtpauth("otpauth://totp/Avanza:elin?secret=GEZDGNBVGY3TQOJQ")).toEqual({
+    service: "Avanza",
+    user: "elin",
+    secret: "GEZDGNBVGY3TQOJQ",
+  });
+});
+
+test("other QR codes are turned away", () => {
+  expect(parseOtpauth("https://nyckel.se")).toBe("unknown");
+  expect(parseOtpauth("otpauth://totp/X:y?secret=abc")).toBe("unknown");
+  expect(parseOtpauth("otpauth://hotp/X:y?secret=GEZDGNBVGY3TQOJQ&counter=1")).toBe("unsupported");
+  expect(parseOtpauth("otpauth://totp/X:y?secret=GEZDGNBVGY3TQOJQ&digits=8")).toBe("unsupported");
+  expect(parseOtpauth("otpauth://totp/X:y?secret=GEZDGNBVGY3TQOJQ&algorithm=SHA256")).toBe("unsupported");
 });

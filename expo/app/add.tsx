@@ -5,33 +5,22 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Scanner } from "@/components/vault/Scanner";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
+import { camera } from "@/lib/native";
 import { space } from "@/lib/theme";
-import { isValidSecret } from "@/lib/totp";
+import { isValidSecret, type ScannedAccount } from "@/lib/totp";
 import { useVault } from "@/lib/vault";
-
-const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-// What a scanned code could hold, for the simulated scan.
-const scanned = [
-  { service: "Klarna", user: "elin.lindqvist@gmail.com" },
-  { service: "Dropbox", user: "elin@lindqvist.se" },
-  { service: "Nordnet", user: "elin.lindqvist" },
-];
-
-function randomSecret(): string {
-  let out = "";
-  for (let i = 0; i < 24; i++) out += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
-  return out;
-}
 
 export default function AddAccountScreen() {
   const router = useRouter();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const { accounts, addAccount } = useVault();
+  const { addAccount } = useVault();
+  const [scanning, setScanning] = useState(false);
   const [service, setService] = useState("");
   const [user, setUser] = useState("");
   const [secret, setSecret] = useState("");
@@ -42,21 +31,22 @@ export default function AddAccountScreen() {
   const serviceMissing = service.trim().length === 0;
   const secretInvalid = !isValidSecret(secret);
 
-  const scan = () => {
-    const pick = scanned.find((s) => !accounts.some((a) => a.service === s.service)) ?? scanned[0];
-    setService(pick.service);
-    setUser(pick.user);
-    setSecret(randomSecret());
-    setTried(false);
+  const added = (input: { service: string; user: string; secret: string }) => {
+    const account = addAccount(input);
+    success();
+    router.back();
+    toast.show({ message: `${account.service} tillagt`, symbol: "checkmark.circle.fill" });
+  };
+
+  const scanned = (account: ScannedAccount) => {
+    setScanning(false);
+    added(account);
   };
 
   const save = () => {
     setTried(true);
     if (serviceMissing || secretInvalid) return;
-    const account = addAccount({ service, user, secret });
-    success();
-    router.back();
-    toast.show({ message: `${account.service} tillagt`, symbol: "checkmark.circle.fill" });
+    added({ service, user, secret });
   };
 
   return (
@@ -70,11 +60,19 @@ export default function AddAccountScreen() {
         { paddingHorizontal: space.margin, paddingTop: space.inset, paddingBottom: insets.bottom + space.margin },
       ]}
     >
-      <Button variant="tinted" onPress={scan} className="min-h-[52px]">
+      <Button
+        variant="tinted"
+        onPress={() => setScanning(true)}
+        disabled={!camera}
+        accessibilityState={{ disabled: !camera }}
+        className={camera ? "min-h-[52px]" : "min-h-[52px] opacity-50"}
+      >
         Skanna QR-kod
       </Button>
       <Text className="mt-stack text-center text-[13px] leading-[18px] text-muted-foreground">
-        Simulerad skanning som fyller i ett exempelkonto.
+        {camera
+          ? "Eller skriv in nyckeln som tjänsten visar."
+          : "Skanning kommer med nästa version av appen. Skriv in nyckeln så länge."}
       </Text>
 
       <View className="mt-group gap-inset">
@@ -131,6 +129,7 @@ export default function AddAccountScreen() {
       <Button variant="ghost" onPress={() => router.back()} className="mt-stack">
         Avbryt
       </Button>
+      {camera ? <Scanner visible={scanning} onClose={() => setScanning(false)} onScanned={scanned} /> : null}
     </ScrollView>
   );
 }

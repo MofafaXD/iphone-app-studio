@@ -133,3 +133,39 @@ export function groupCode(code: string): string {
   const half = Math.ceil(code.length / 2);
   return `${code.slice(0, half)} ${code.slice(half)}`;
 }
+
+export type ScannedAccount = { service: string; user: string; secret: string };
+
+function decode(part: string): string {
+  try {
+    return decodeURIComponent(part.replace(/\+/g, " "));
+  } catch {
+    return part;
+  }
+}
+
+/**
+ * What a scanned QR code holds. "unknown" is not an authenticator code at all;
+ * "unsupported" is one whose codes are not six digits every 30 seconds with SHA-1.
+ */
+export function parseOtpauth(text: string): ScannedAccount | "unknown" | "unsupported" {
+  const match = /^otpauth:\/\/([a-z]+)\/([^?]*)\?(.*)$/i.exec(text.trim());
+  if (!match) return "unknown";
+  const params = new Map<string, string>();
+  for (const pair of match[3].split("&")) {
+    const at = pair.indexOf("=");
+    if (at > 0) params.set(pair.slice(0, at).toLowerCase(), decode(pair.slice(at + 1)));
+  }
+  const secret = params.get("secret") ?? "";
+  if (!isValidSecret(secret)) return "unknown";
+  if (match[1].toLowerCase() !== "totp") return "unsupported";
+  if ((params.get("algorithm") ?? "SHA1").toUpperCase() !== "SHA1") return "unsupported";
+  if ((params.get("digits") ?? "6") !== "6" || (params.get("period") ?? "30") !== String(PERIOD)) return "unsupported";
+
+  const label = decode(match[2]);
+  const colon = label.indexOf(":");
+  const labelIssuer = colon > 0 ? label.slice(0, colon).trim() : "";
+  const user = (colon > 0 ? label.slice(colon + 1) : label).trim();
+  const service = (params.get("issuer") ?? "").trim() || labelIssuer || user;
+  return { service, user: service === user ? "" : user, secret: cleanSecret(secret) };
+}

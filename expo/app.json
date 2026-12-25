@@ -29,7 +29,21 @@
       "expo-web-browser",
       "expo-image",
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Nyckel använder Face ID för att låsa upp valvet med dina tvåstegskoder."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Nyckel använder kameran för att skanna QR-koden när du lägger till ett konto.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "android": {
       "package": "app.p91a42d8daf4d437bb17bb89c0ba82d07"

@@ -1,12 +1,13 @@
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Text } from "@/components/ui/Text";
-import { tick } from "@/lib/haptics";
+import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
+import { localAuth } from "@/lib/native";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
 import { useVault } from "@/lib/vault";
@@ -20,9 +21,50 @@ export function LockScreen() {
   const { unlock } = useVault();
   const [method, setMethod] = useState<VerifyMethod | null>(null);
 
+  const [biometry, setBiometry] = useState("Face ID");
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Name the check this phone really has.
+  useEffect(() => {
+    if (!localAuth) return;
+    const { FACIAL_RECOGNITION, FINGERPRINT } = localAuth.AuthenticationType;
+    localAuth
+      .supportedAuthenticationTypesAsync()
+      .then((types) => {
+        if (types.includes(FACIAL_RECOGNITION)) return;
+        if (types.includes(FINGERPRINT)) setBiometry(Platform.OS === "ios" ? "Touch ID" : "fingeravtryck");
+      })
+      .catch(() => {});
+  }, []);
+
   const start = (next: VerifyMethod) => {
     tick();
+    setNotice(null);
     setMethod(next);
+  };
+
+  const startBiometry = async () => {
+    // Quick view has no Face ID, so it keeps the stand-in check.
+    if (Platform.OS === "web") return start("biometri");
+    tick();
+    setNotice(null);
+    if (!localAuth) {
+      setNotice("Face ID kommer med nästa version av appen. Lås upp med BankID så länge.");
+      return;
+    }
+    try {
+      const result = await localAuth.authenticateAsync({ promptMessage: "Lås upp Nyckel", cancelLabel: "Avbryt" });
+      if (result.success) {
+        success();
+        unlock();
+      } else if (result.error === "not_enrolled" || result.error === "passcode_not_set" || result.error === "not_available") {
+        setNotice(`Slå på ${biometry} eller en kod i telefonens inställningar för att låsa upp här.`);
+      } else if (!/cancel/.test(result.error)) {
+        setNotice("Det gick inte att känna igen dig. Försök igen.");
+      }
+    } catch {
+      setNotice("Det gick inte att känna igen dig. Försök igen.");
+    }
   };
 
   return (
@@ -62,11 +104,16 @@ export function LockScreen() {
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={() => start("biometri")}
+            onPress={startBiometry}
             className="min-h-[56px] items-center justify-center rounded-control bg-key-foreground/10 px-inset active:bg-key-foreground/20"
           >
-            <Text className="text-[17px] font-semibold text-key-foreground">Lås upp med Face ID</Text>
+            <Text className="text-[17px] font-semibold text-key-foreground">Lås upp med {biometry}</Text>
           </Pressable>
+          {notice ? (
+            <Text accessibilityLiveRegion="polite" className="text-center text-[15px] leading-[20px] text-key-foreground">
+              {notice}
+            </Text>
+          ) : null}
         </View>
       </View>
 
