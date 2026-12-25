@@ -20,7 +20,7 @@ export default function KoderScreen() {
   const router = useRouter();
   const toast = useToast();
   const clearance = useTabBarClearance();
-  const { accounts, lock, removeAccount, restoreAccount, clearSamples } = useVault();
+  const { accounts, lock, removeAccount, restoreAccount, clearSamples, saveFailed } = useVault();
   const counter = useCodeClock();
   const [query, setQuery] = useState("");
 
@@ -71,20 +71,29 @@ export default function KoderScreen() {
           },
         ]}
         ListHeaderComponent={
-          accounts.length > 0 ? (
+          accounts.length > 0 || saveFailed ? (
             <View className="gap-inset px-margin pb-stack">
-              <Input
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Sök konto"
-              accessibilityLabel="Sök konto"
-              autoCapitalize="none"
-              autoCorrect={false}
-              clearButtonMode="while-editing"
-              returnKeyType="search"
-              className="text-[17px]"
-              />
-              <CodeTimer counter={counter} />
+              {saveFailed ? (
+                <Text accessibilityRole="alert" className="text-[15px] leading-[20px] text-destructive">
+                  Den senaste ändringen kunde inte sparas på telefonen. Den försvinner när valvet låses.
+                </Text>
+              ) : null}
+              {accounts.length > 0 ? (
+                <>
+                  <Input
+                    value={query}
+                    onChangeText={setQuery}
+                    placeholder="Sök konto"
+                    accessibilityLabel="Sök konto"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    clearButtonMode="while-editing"
+                    returnKeyType="search"
+                    className="text-[17px]"
+                  />
+                  <CodeTimer counter={counter} />
+                </>
+              ) : null}
             </View>
           ) : undefined
         }

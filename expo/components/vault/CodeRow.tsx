@@ -49,7 +49,7 @@ export const CodeRow = memo(function CodeRow({ account, counter, onRemove }: Pro
       onPress={copy}
       onLongPress={() => onRemove(account)}
       accessibilityRole="button"
-      accessibilityLabel={`${account.service}, ${account.user}. Kod ${code.split("").join(" ")}`}
+      accessibilityLabel={`${[account.service, account.user].filter(Boolean).join(", ")}. Kod ${code.split("").join(" ")}`}
       accessibilityHint="Tryck för att kopiera koden. Håll in för att ta bort kontot."
       accessibilityActions={[{ name: "delete", label: "Ta bort konto" }]}
       onAccessibilityAction={(e) => {
@@ -60,9 +60,11 @@ export const CodeRow = memo(function CodeRow({ account, counter, onRemove }: Pro
       <Text className="text-[17px] font-semibold leading-[22px]" numberOfLines={1}>
         {account.service}
       </Text>
-      <Text className="text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
-        {account.user}
-      </Text>
+      {account.user ? (
+        <Text className="text-[13px] leading-[18px] text-muted-foreground" numberOfLines={1}>
+          {account.user}
+        </Text>
+      ) : null}
 
       <View className="mt-stack flex-row items-center justify-between gap-item">
         <Text
