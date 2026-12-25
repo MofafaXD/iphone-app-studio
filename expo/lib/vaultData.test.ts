@@ -28,3 +28,16 @@ test("an account keeps its own code settings, and unknown ones keep the vault cl
   const odd = [{ id: "a-1", service: "Bank", user: "", secret: "JBSWY3DPEHPK3PXP", algorithm: "MD5" }];
   expect(() => openVault(JSON.stringify({ accounts: odd }), "ios")).toThrow();
 });
+
+test("a name that is already used gets a number, the way a copied file does", () => {
+  const { freeName } = require("./vaultData") as typeof import("./vaultData");
+  const have = [{ service: "Google", user: "elin@gmail.com" }];
+  expect(freeName("Google", "elin@gmail.com", have)).toBe("Google (2)");
+  expect(freeName(" google ", "ELIN@gmail.com", have)).toBe("google (2)");
+  expect(freeName("Google", "elin@gmail.com", [...have, { service: "Google (2)", user: "elin@gmail.com" }])).toBe(
+    "Google (3)",
+  );
+  // Another user line already tells the rows apart, and a new name is left alone.
+  expect(freeName("Google", "jobb@gmail.com", have)).toBe("Google");
+  expect(freeName("GitHub", "elin@gmail.com", have)).toBe("GitHub");
+});

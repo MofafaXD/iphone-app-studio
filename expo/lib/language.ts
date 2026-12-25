@@ -94,6 +94,8 @@ const sv = {
   "add.moreHelp": "Ändra bara det här om tjänsten säger det. De flesta använder tidsbaserad, SHA-1 och 6 siffror.",
   "add.more": "Fler inställningar",
   "add.submit": "Lägg till",
+  "add.submitAs": "Lägg till som {name}",
+  "add.nameTaken": "Det finns redan ett konto som heter {taken}. Tryck på knappen igen så sparas det nya som {name}.",
 
   "scan.unknown": "Det där är ingen kod för tvåstegsinloggning.",
   "scan.unsupported": "Den här sortens kod stöds inte, varken här eller i Google Authenticator.",
@@ -229,6 +231,8 @@ const en: Record<TextKey, string> = {
   "add.moreHelp": "Change this only if the service says so. Most use time-based, SHA-1 and 6 digits.",
   "add.more": "More settings",
   "add.submit": "Add",
+  "add.submitAs": "Add as {name}",
+  "add.nameTaken": "There is already an account called {taken}. Tap the button again and the new one is saved as {name}.",
 
   "scan.unknown": "That is not a code for two-step sign-in.",
   "scan.unsupported": "This kind of code is not supported, here or in Google Authenticator.",

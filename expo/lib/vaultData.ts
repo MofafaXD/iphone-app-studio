@@ -17,6 +17,21 @@ export const sampleAccounts: Account[] = [
   { id: "s-microsoft", service: "Microsoft", user: "elin@lindqvist.se", secret: "NBSWY3DPO5XXE3DENBSWY3DP", sample: true },
 ];
 
+const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The name a new account is saved under. When an account with the same service and the same user line is already
+ * there, the new one gets a number the way a copied file does: "Google", "Google (2)", "Google (3)".
+ */
+export function freeName(service: string, user: string, existing: readonly { service: string; user: string }[]): string {
+  const name = service.trim();
+  const taken = (candidate: string) => existing.some((a) => sameText(a.service, candidate) && sameText(a.user, user));
+  if (!taken(name)) return name;
+  let number = 2;
+  while (taken(`${name} (${number})`)) number += 1;
+  return `${name} (${number})`;
+}
+
 function isAccount(value: unknown): value is Account {
   if (!value || typeof value !== "object") return false;
   const a = value as Record<string, unknown>;

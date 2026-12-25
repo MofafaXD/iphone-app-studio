@@ -16,6 +16,7 @@ import { camera } from "@/lib/native";
 import { space } from "@/lib/theme";
 import { type Algorithm, isValidSecret, type OtpType, PERIOD, type ScannedAccount } from "@/lib/totp";
 import { type NewAccount, sameAccount, useVault } from "@/lib/vault";
+import { freeName } from "@/lib/vaultData";
 
 const algorithms: { label: string; value: Algorithm }[] = [
   { label: "SHA-1", value: "SHA1" },
@@ -64,6 +65,11 @@ export default function AddAccountScreen() {
     ...(digits === "8" ? { digits: 8 as const } : {}),
   };
   const duplicate = !secretInvalid && accounts.some((a) => sameAccount(a, draft));
+  // Another key under a name that is already used: warned about once, then saved with a number after the name.
+  const name = freeName(service, user, accounts);
+  const nameTaken = !serviceMissing && name !== service.trim();
+  const [warnedFor, setWarnedFor] = useState<string | null>(null);
+  const warned = nameTaken && warnedFor === name;
 
   const added = (input: NewAccount) => {
     const account = addAccount(input);
@@ -104,7 +110,8 @@ export default function AddAccountScreen() {
   const save = () => {
     setTried(true);
     if (serviceMissing || secretInvalid || duplicate) return;
-    added(draft);
+    if (nameTaken && !warned) return setWarnedFor(name);
+    added({ ...draft, service: name });
   };
 
   return (
@@ -139,7 +146,13 @@ export default function AddAccountScreen() {
       </Text>
 
       <View className="mt-group gap-inset">
-        <Field label={t("add.service")} error={tried && serviceMissing ? t("add.serviceMissing") : undefined}>
+        <Field label={t("add.service")} error={
+            tried && serviceMissing
+              ? t("add.serviceMissing")
+              : warned
+                ? t("add.nameTaken", { taken: service.trim(), name })
+                : undefined
+          }>
           <Input
             value={service}
             onChangeText={(text) => {
@@ -219,7 +232,7 @@ export default function AddAccountScreen() {
       )}
 
       <Button onPress={save} className="mt-group min-h-[52px]">
-        {t("add.submit")}
+        {warned ? t("add.submitAs", { name }) : t("add.submit")}
       </Button>
       <Button variant="ghost" onPress={() => router.back()} className="mt-stack">
         {t("cancel")}

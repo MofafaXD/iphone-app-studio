@@ -13,7 +13,7 @@ import { AppState, Platform } from "react-native";
 
 import { secureStore } from "./native";
 import { cleanSecret, type OtpSettings, settingsOf } from "./totp";
-import { type Account, openVault } from "./vaultData";
+import { type Account, freeName, openVault } from "./vaultData";
 
 export type { Account };
 
@@ -161,7 +161,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         const fresh: Account[] = [];
         for (const input of inputs) {
           const account = toAccount(input);
-          if (![...accounts, ...fresh].some((a) => sameAccount(a, account))) fresh.push(account);
+          const known = [...accounts, ...fresh];
+          // An imported account whose name is taken is numbered, so two rows never read the same.
+          if (!known.some((a) => sameAccount(a, account)))
+            fresh.push({ ...account, service: freeName(account.service, account.user, known) });
         }
         if (fresh.length > 0) setAccounts((list) => [...fresh, ...list]);
         return fresh.length;
