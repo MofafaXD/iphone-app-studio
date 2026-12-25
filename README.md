@@ -32,4 +32,4 @@ Nyckel is a Swedish two-factor authenticator for iPhone. It holds the keys for y
 - `expo/lib/totp.ts` generates the codes and reads QR codes; `expo/lib/unlock.ts` decides when the vault opens. Both have tests: `bun test` from `expo/`.
 - `src/` is an empty server for later use. The app does not call it.
 
-Built with [Lovable](https://lovable.dev).
+
