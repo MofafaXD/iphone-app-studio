@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { success } from "@/lib/haptics";
+import { useT } from "@/lib/i18n";
 import { symbolProps } from "@/lib/symbols";
 import { radius, space, useThemeColors } from "@/lib/theme";
 
@@ -14,6 +15,7 @@ type Props = { visible: boolean; onDone: () => void; onCancel: () => void };
 /** Quick view has no Face ID, so it shows this stand-in for the phone's own prompt. Never shown on a phone. */
 export function VerifyModal({ visible, onDone, onCancel }: Props) {
   const c = useThemeColors();
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [verified, setVerified] = useState(false);
 
@@ -37,7 +39,7 @@ export function VerifyModal({ visible, onDone, onCancel }: Props) {
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onCancel}>
       <View style={{ flex: 1, justifyContent: "flex-end" }}>
         <Pressable
-          accessibilityLabel="Avbryt"
+          accessibilityLabel={t("cancel")}
           onPress={onCancel}
           className="bg-black/50"
           style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
@@ -76,15 +78,15 @@ export function VerifyModal({ visible, onDone, onCancel }: Props) {
 
           <View style={{ alignItems: "center", gap: space.inline }}>
             <Text className="text-center text-[22px] font-bold leading-[28px]">
-              {verified ? "Verifierad" : "Face ID"}
+              {verified ? t("verify.done") : "Face ID"}
             </Text>
             <Text className="text-center text-[15px] leading-[20px] text-muted-foreground">
-              {verified ? "Valvet öppnas." : "Titta på skärmen för att låsa upp."}
+              {verified ? t("verify.opening") : t("verify.look")}
             </Text>
           </View>
 
           <Button variant="ghost" onPress={onCancel} className="self-stretch">
-            Avbryt
+            {t("cancel")}
           </Button>
         </View>
       </View>

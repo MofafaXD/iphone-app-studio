@@ -9,6 +9,7 @@ type CameraModule = typeof import("expo-camera");
 type ScreenCaptureModule = typeof import("expo-screen-capture");
 type CryptoModule = typeof import("expo-crypto");
 type WebBrowserModule = typeof import("expo-web-browser");
+type LocalizationModule = typeof import("expo-localization");
 
 export const clipboard: ClipboardModule | null =
   Platform.OS === "web" || requireOptionalNativeModule("ExpoClipboard") ? require("expo-clipboard") : null;
@@ -36,3 +37,7 @@ export const crypto: CryptoModule | null =
 /** The phone's own sign-in window, where the BankID check runs; Quick view cannot return from it to the app. */
 export const webBrowser: WebBrowserModule | null =
   Platform.OS !== "web" && requireOptionalNativeModule("ExpoWebBrowser") ? require("expo-web-browser") : null;
+
+/** Tells which language the phone is set to; an install from before it was added follows English. */
+export const localization: LocalizationModule | null =
+  Platform.OS !== "web" && requireOptionalNativeModule("ExpoLocalization") ? require("expo-localization") : null;

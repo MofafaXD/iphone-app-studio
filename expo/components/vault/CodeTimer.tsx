@@ -12,12 +12,14 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 
 import { Text } from "@/components/ui/Text";
+import { useT } from "@/lib/i18n";
 import { useThemeColors } from "@/lib/theme";
 import { PERIOD } from "@/lib/totp";
 
 /** Every code changes at the same moment, so the time left is shown once, above the list. */
 export function CodeTimer({ counter }: { counter: number }) {
   const c = useThemeColors();
+  const t = useT();
   const left = useSharedValue(1);
   const [seconds, setSeconds] = useState(PERIOD);
 
@@ -40,9 +42,9 @@ export function CodeTimer({ counter }: { counter: number }) {
   const fill = useAnimatedStyle(() => ({ width: `${left.value * 100}%` }));
 
   return (
-    <View accessible accessibilityRole="timer" accessibilityLabel={`Nya koder om ${seconds} sekunder`}>
+    <View accessible accessibilityRole="timer" accessibilityLabel={t("codes.newInSeconds", { seconds })}>
       <View className="flex-row items-baseline justify-between">
-        <Text className="text-[13px] leading-[18px] text-muted-foreground">Nya koder om</Text>
+        <Text className="text-[13px] leading-[18px] text-muted-foreground">{t("codes.newIn")}</Text>
         <Text className="text-[13px] font-semibold leading-[18px]" style={{ fontVariant: ["tabular-nums"] }}>
           {seconds} s
         </Text>

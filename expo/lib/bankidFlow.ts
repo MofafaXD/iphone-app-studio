@@ -38,6 +38,10 @@ async function linkedOwner(): Promise<string | null> {
   return secureStore ? secureStore.getItemAsync(OWNER_KEY) : null;
 }
 
+export async function isBankIdLinked(): Promise<boolean> {
+  return Boolean(await linkedOwner());
+}
+
 /** True when this app can run a BankID check at all (not in Quick view, not in an install from before BankID). */
 export const bankIdAvailable = Boolean(crypto && webBrowser && secureStore);
 

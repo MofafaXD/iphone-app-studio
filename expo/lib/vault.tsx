@@ -36,6 +36,11 @@ async function write(raw: string) {
   else await AsyncStorage.setItem(STORE_KEY, raw);
 }
 
+/** True when a vault has been saved on this phone; what it holds is not kept. */
+export async function hasSavedVault(): Promise<boolean> {
+  return (await read()) !== null;
+}
+
 let nextId = 0;
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${nextId++}`;
 

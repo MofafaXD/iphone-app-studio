@@ -20,8 +20,11 @@ import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 import { LockScreen } from "../components/vault/LockScreen";
+import { SetupScreen } from "../components/vault/SetupScreen";
 import { useThemeColors } from "../lib/theme";
 import { loadAppearance } from "../lib/appearance";
+import { loadLanguage } from "../lib/i18n";
+import { readSetupNeeded } from "../lib/setupFlow";
 import { screenCapture } from "../lib/native";
 import { useVault, VaultProvider } from "../lib/vault";
 
@@ -112,7 +115,11 @@ function Gate() {
     // No screenshots or screen recordings of the app, where the phone can stop them.
     screenCapture?.preventScreenCaptureAsync().catch(() => {});
     loadAppearance();
+    loadLanguage();
+    readSetupNeeded().then(setSetup);
   }, []);
+  // Null while the phone answers whether a vault exists; the first start goes through BankID.
+  const [setup, setSetup] = useState<boolean | null>(null);
   const c = useThemeColors();
   // Covers the codes the moment the app leaves the foreground, so the app switcher's picture shows none.
   const [away, setAway] = useState(false);
@@ -121,7 +128,10 @@ function Gate() {
     const sub = AppState.addEventListener("change", (state) => setAway(state !== "active"));
     return () => sub.remove();
   }, []);
-  if (!unlocked) return <LockScreen />;
+  if (!unlocked) {
+    if (setup === null) return <View className="flex-1 bg-key" />;
+    return setup ? <SetupScreen onDone={() => setSetup(false)} /> : <LockScreen />;
+  }
   return (
     // Any touch counts as using the vault and puts off the autolock.
     <View style={{ flex: 1 }} onTouchStart={touch}>

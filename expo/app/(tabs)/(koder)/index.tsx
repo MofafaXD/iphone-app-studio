@@ -12,6 +12,7 @@ import { CodeRow } from "@/components/vault/CodeRow";
 import { CodeTimer } from "@/components/vault/CodeTimer";
 import { useCodeClock, useSeconds } from "@/components/vault/useCodeClock";
 import { tick } from "@/lib/haptics";
+import { useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
 import { PERIOD, settingsOf } from "@/lib/totp";
@@ -20,6 +21,7 @@ import { type Account, useVault } from "@/lib/vault";
 export default function KoderScreen() {
   const router = useRouter();
   const toast = useToast();
+  const t = useT();
   const clearance = useTabBarClearance();
   const { accounts, lock, removeAccount, restoreAccount, clearSamples, saveFailed, nextCode } = useVault();
   const counter = useCodeClock();
@@ -44,11 +46,11 @@ export default function KoderScreen() {
       tick();
       removeAccount(account.id);
       toast.show({
-        message: `${account.service} borttaget`,
-        action: { label: "Ångra", onPress: () => restoreAccount(account, index) },
+        message: t("codes.removed", { service: account.service }),
+        action: { label: t("undo"), onPress: () => restoreAccount(account, index) },
       });
     },
-    [accounts, removeAccount, restoreAccount, toast],
+    [accounts, removeAccount, restoreAccount, toast, t],
   );
 
   const add = () => router.push("/add");
@@ -58,8 +60,8 @@ export default function KoderScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <HeaderActions
         actions={[
-          { icon: "plus", label: "Lägg till konto", onPress: add },
-          { icon: "lock.fill", label: "Lås valv", onPress: lock },
+          { icon: "plus", label: t("codes.add"), onPress: add },
+          { icon: "lock.fill", label: t("codes.lock"), onPress: lock },
         ]}
       />
       <FlatList
@@ -85,7 +87,7 @@ export default function KoderScreen() {
             <View className="gap-inset px-margin pb-stack">
               {saveFailed ? (
                 <Text accessibilityRole="alert" className="text-[15px] leading-[20px] text-destructive">
-                  Den senaste ändringen kunde inte sparas på telefonen. Den försvinner när valvet låses.
+                  {t("codes.saveFailed")}
                 </Text>
               ) : null}
               {accounts.length > 0 ? (
@@ -93,8 +95,8 @@ export default function KoderScreen() {
                   <Input
                     value={query}
                     onChangeText={setQuery}
-                    placeholder="Sök konto"
-                    accessibilityLabel="Sök konto"
+                    placeholder={t("codes.search")}
+                    accessibilityLabel={t("codes.search")}
                     autoCapitalize="none"
                     autoCorrect={false}
                     clearButtonMode="while-editing"
@@ -110,13 +112,13 @@ export default function KoderScreen() {
         ListEmptyComponent={
           accounts.length === 0 ? (
             <EmptyState
-              title="Inga konton än"
-              description="Lägg till ditt första konto så visas koden här."
-              action={{ label: "Lägg till konto", onPress: add }}
+              title={t("codes.emptyTitle")}
+              description={t("codes.emptyText")}
+              action={{ label: t("codes.add"), onPress: add }}
             />
           ) : (
             <Text className="mt-group px-margin text-center text-[15px] text-muted-foreground">
-              Inget konto matchar ”{query.trim()}”.
+              {t("codes.noMatch", { query: query.trim() })}
             </Text>
           )
         }
@@ -124,16 +126,16 @@ export default function KoderScreen() {
           accounts.length > 0 ? (
             <View className="mt-group gap-item px-margin">
               <Button onPress={add} className="min-h-[52px]">
-                Lägg till konto
+                {t("codes.add")}
               </Button>
               <Text className="text-center text-[13px] leading-[18px] text-muted-foreground">
-                Svep ett konto åt vänster för att ta bort det.
+                {t("codes.swipeTip")}
               </Text>
               {hasSamples ? (
                 <View className="flex-row items-center justify-between gap-item">
-                  <Text className="flex-1 text-[13px] leading-[18px] text-muted-foreground">Exempelkonton visas.</Text>
+                  <Text className="flex-1 text-[13px] leading-[18px] text-muted-foreground">{t("codes.samples")}</Text>
                   <Button variant="ghost" onPress={clearSamples}>
-                    Rensa exempel
+                    {t("codes.clearSamples")}
                   </Button>
                 </View>
               ) : null}

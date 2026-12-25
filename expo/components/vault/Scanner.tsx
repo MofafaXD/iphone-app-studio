@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { useT } from "@/lib/i18n";
 import { camera } from "@/lib/native";
 import { symbolProps } from "@/lib/symbols";
 import { palette, space, useThemeColors } from "@/lib/theme";
@@ -26,6 +27,7 @@ export function Scanner({ visible, onClose, onScanned }: Props) {
 
 function ScannerBody({ cam, onClose, onScanned }: Omit<Props, "visible"> & { cam: NonNullable<typeof camera> }) {
   const c = useThemeColors();
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = cam.useCameraPermissions();
   const [hint, setHint] = useState<string | null>(null);
@@ -36,8 +38,8 @@ function ScannerBody({ cam, onClose, onScanned }: Omit<Props, "visible"> & { cam
     if (done.current || data === last.current) return;
     last.current = data;
     const result = parseScan(data);
-    if (result === "unknown") setHint("Det där är ingen kod för tvåstegsinloggning.");
-    else if (result === "unsupported") setHint("Den här sortens kod stöds inte, varken här eller i Google Authenticator.");
+    if (result === "unknown") setHint(t("scan.unknown"));
+    else if (result === "unsupported") setHint(t("scan.unsupported"));
     else {
       done.current = true;
       onScanned(result);
@@ -65,25 +67,23 @@ function ScannerBody({ cam, onClose, onScanned }: Omit<Props, "visible"> & { cam
                 style={{ width: 56, height: 56 }}
               />
               <Text accessibilityRole="header" className="text-[28px] font-bold leading-[34px]">
-                {blocked ? "Kameran är avstängd för Nyckel" : "Skanna QR-koden"}
+                {blocked ? t("scan.blockedTitle") : t("scan.title")}
               </Text>
               <Text className="text-[17px] leading-[22px] text-muted-foreground">
-                {blocked
-                  ? "Slå på kameran i Inställningar för att skanna, eller skriv in nyckeln för hand."
-                  : "Nyckel använder kameran för att läsa QR-koden som tjänsten eller Google Authenticator visar. Bilden lämnar aldrig telefonen."}
+                {blocked ? t("scan.blockedText") : t("scan.text")}
               </Text>
             </View>
             {blocked ? (
               <Button onPress={() => Linking.openSettings().catch(() => {})} className="min-h-[52px]">
-                Öppna Inställningar
+                {t("scan.openSettings")}
               </Button>
             ) : (
               <Button onPress={() => requestPermission().catch(() => {})} className="min-h-[52px]">
-                Fortsätt
+                {t("continue")}
               </Button>
             )}
             <Button variant="ghost" onPress={onClose} className="mt-stack">
-              Skriv för hand
+              {t("scan.byHand")}
             </Button>
           </>
         ) : null}
@@ -102,7 +102,7 @@ function ScannerBody({ cam, onClose, onScanned }: Omit<Props, "visible"> & { cam
       <View style={{ paddingTop: insets.top + space.stack, paddingHorizontal: space.inset }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Stäng"
+          accessibilityLabel={t("close")}
           onPress={onClose}
           className="min-h-[44px] min-w-[44px] items-center justify-center self-start rounded-full bg-black/60 active:bg-black/80"
         >
@@ -115,7 +115,7 @@ function ScannerBody({ cam, onClose, onScanned }: Omit<Props, "visible"> & { cam
         style={{ paddingTop: space.inset, paddingHorizontal: space.margin, paddingBottom: insets.bottom + space.inset }}
       >
         <Text accessibilityLiveRegion="polite" className="text-center text-[17px] font-semibold leading-[22px] text-white">
-          {hint ?? "Rikta kameran mot QR-koden"}
+          {hint ?? t("scan.aim")}
         </Text>
       </View>
     </View>

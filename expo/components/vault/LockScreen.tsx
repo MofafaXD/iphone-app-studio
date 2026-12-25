@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui/Text";
 import { bankIdCheck } from "@/lib/bankidFlow";
 import { success, tick } from "@/lib/haptics";
+import { useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { localAuth } from "@/lib/native";
 import { symbolProps } from "@/lib/symbols";
@@ -20,6 +21,7 @@ import { VerifyModal } from "./VerifyModal";
 /** The closed vault, yellow as a key tag in either appearance: no fields, only the ways in. */
 export function LockScreen() {
   const c = useThemeColors();
+  const t = useT();
   const insets = useSafeAreaInsets();
   const { unlock } = useVault();
   const [standIn, setStandIn] = useState(false);
@@ -36,21 +38,17 @@ export function LockScreen() {
     setBankIdBusy(false);
     if (result === "cancelled") return;
     if (result === "unavailable") {
-      setNotice(
-        Platform.OS === "web"
-          ? "BankID går bara att använda i appen på telefonen."
-          : "Den här versionen av appen har inte BankID. Uppdatera appen.",
-      );
+      setNotice(t(Platform.OS === "web" ? "bankid.phoneOnly" : "bankid.oldApp"));
     } else if (result === "not_linked") {
-      setNotice(`Inget BankID är kopplat än. Lås upp med ${biometry} och koppla ditt BankID under Enheter.`);
+      setNotice(t("lock.notLinked", { biometry }));
     } else if (result === "wrong_person") {
-      setNotice("Det BankID:t är inte kopplat till det här valvet.");
+      setNotice(t("lock.wrongPerson"));
     } else if (result === "failed") {
-      setNotice("BankID-kontrollen gick inte igenom. Försök igen.");
+      setNotice(t("bankid.failed"));
     } else if (await unlock()) {
       success();
     } else {
-      setNotice("Det gick inte att läsa valvet. Försök igen.");
+      setNotice(t("lock.readFailed"));
     }
   };
 
@@ -64,24 +62,20 @@ export function LockScreen() {
 
   // On a phone the vault opens after the phone's biometric check, never its passcode.
   const verifyAndOpen = async () => {
-    const result = await deviceCheck(Platform.OS, localAuth);
+    const result = await deviceCheck(Platform.OS, localAuth, { prompt: t("lock.prompt"), cancel: t("cancel") });
     if (result === "cancelled") return;
     if (result === "unavailable") {
-      setNotice(
-        "Den här versionen av appen kan inte kontrollera vem du är. Uppdatera appen för att låsa upp.",
-      );
+      setNotice(t("lock.oldApp"));
     } else if (result === "not_set_up") {
-      setNotice(
-        "Slå på Face ID eller Touch ID i telefonens inställningar. Valvet öppnas inte med telefonens kod.",
-      );
+      setNotice(t("lock.notSetUp"));
     } else if (result === "locked_out") {
-      setNotice("För många försök. Lås telefonen, lås upp den igen och försök sedan på nytt.");
+      setNotice(t("lock.lockedOut"));
     } else if (result === "failed") {
-      setNotice("Det gick inte att känna igen dig. Försök igen.");
+      setNotice(t("lock.notRecognised"));
     } else if (await unlock()) {
       success();
     } else {
-      setNotice("Det gick inte att läsa valvet. Försök igen.");
+      setNotice(t("lock.readFailed"));
     }
   };
 
@@ -100,7 +94,7 @@ export function LockScreen() {
             style={{ width: 16, height: 16 }}
           />
           <Text className="text-[15px] font-semibold leading-[20px] text-key-foreground">
-            Valvet är låst
+            {t("lock.locked")}
           </Text>
         </View>
 
@@ -115,7 +109,7 @@ export function LockScreen() {
             Nyckel
           </Text>
           <Text className="mt-inline text-[17px] leading-[22px] text-key-foreground">
-            Dina tvåstegskoder. Inga lösenord, inga SMS-koder.
+            {t("lock.tagline")}
           </Text>
         </View>
 
@@ -125,7 +119,7 @@ export function LockScreen() {
             onPress={startUnlock}
             className="min-h-[56px] items-center justify-center rounded-control bg-key-foreground px-inset active:opacity-80"
           >
-            <Text className="text-[17px] font-semibold text-key">Lås upp med {biometry}</Text>
+            <Text className="text-[17px] font-semibold text-key">{t("lock.unlockWith", { biometry })}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -136,9 +130,9 @@ export function LockScreen() {
             style={{ borderWidth: 1.5, borderColor: c.keyForeground }}
           >
             <Text className="text-[17px] font-semibold text-key-foreground">
-              {bankIdBusy ? "Väntar på BankID…" : "Lås upp med BankID"}
+              {bankIdBusy ? t("bankid.waiting") : t("lock.unlockBankId")}
             </Text>
-            <Text className="text-[13px] leading-[18px] text-key-foreground">Testmiljö</Text>
+            <Text className="text-[13px] leading-[18px] text-key-foreground">{t("bankid.test")}</Text>
           </Pressable>
           {notice ? (
             <Text

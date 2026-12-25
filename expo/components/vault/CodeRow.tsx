@@ -6,6 +6,7 @@ import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { success, tick } from "@/lib/haptics";
+import { useT } from "@/lib/i18n";
 import { clipboard } from "@/lib/native";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
@@ -29,6 +30,7 @@ type Props = {
 export const CodeRow = memo(function CodeRow({ account, now, onRemove, onNext }: Props) {
   const c = useThemeColors();
   const toast = useToast();
+  const t = useT();
   const { width } = useWindowDimensions();
   const [copied, setCopied] = useState(false);
   const reset = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -48,7 +50,7 @@ export const CodeRow = memo(function CodeRow({ account, now, onRemove, onNext }:
 
   const copy = async () => {
     if (!clipboard) {
-      toast.show({ message: "Kopiering fungerar först när appen har uppdaterats", symbol: "exclamationmark.triangle" });
+      toast.show({ message: t("row.copyOldApp"), symbol: "exclamationmark.triangle" });
       return;
     }
     try {
@@ -58,7 +60,7 @@ export const CodeRow = memo(function CodeRow({ account, now, onRemove, onNext }:
         android: { isSensitive: true },
       });
     } catch {
-      toast.show({ message: "Koden kunde inte kopieras", symbol: "exclamationmark.triangle" });
+      toast.show({ message: t("row.copyFailed"), symbol: "exclamationmark.triangle" });
       return;
     }
     success();
@@ -87,7 +89,7 @@ export const CodeRow = memo(function CodeRow({ account, now, onRemove, onNext }:
             style={{ width: 20, height: 20 }}
           />
           <Text className="text-[17px] font-semibold" style={{ color: c.destructiveForeground }}>
-            Ta bort
+            {t("row.remove")}
           </Text>
         </View>
       )}
@@ -95,9 +97,9 @@ export const CodeRow = memo(function CodeRow({ account, now, onRemove, onNext }:
       <Pressable
         onPress={copy}
         accessibilityRole="button"
-        accessibilityLabel={`${[account.service, account.user].filter(Boolean).join(", ")}. Kod ${code.split("").join(" ")}`}
-        accessibilityHint="Tryck för att kopiera koden. Svep åt vänster för att ta bort kontot."
-        accessibilityActions={[{ name: "delete", label: "Ta bort konto" }]}
+        accessibilityLabel={`${[account.service, account.user].filter(Boolean).join(", ")}. ${t("row.code", { code: code.split("").join(" ") })}`}
+        accessibilityHint={t("row.hint")}
+        accessibilityActions={[{ name: "delete", label: t("row.removeAccount") }]}
         onAccessibilityAction={(e) => {
           if (e.nativeEvent.actionName === "delete") onRemove(account);
         }}
@@ -112,10 +114,10 @@ export const CodeRow = memo(function CodeRow({ account, now, onRemove, onNext }:
           </Text>
         ) : null}
         {s.type === "hotp" ? (
-          <Text className="text-[13px] leading-[18px] text-muted-foreground">Räknarbaserad, kod nummer {s.counter}</Text>
+          <Text className="text-[13px] leading-[18px] text-muted-foreground">{t("row.counter", { number: s.counter })}</Text>
         ) : s.period !== 30 ? (
           <Text className="text-[13px] leading-[18px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
-            Ny kod om {left} s
+            {t("row.newIn", { seconds: left })}
           </Text>
         ) : null}
 
@@ -131,7 +133,7 @@ export const CodeRow = memo(function CodeRow({ account, now, onRemove, onNext }:
               <Pressable
                 onPress={() => onNext(account)}
                 accessibilityRole="button"
-                accessibilityLabel="Nästa kod"
+                accessibilityLabel={t("row.next")}
                 hitSlop={4}
                 className="min-h-[36px] min-w-[44px] items-center justify-center rounded-control bg-secondary active:opacity-60"
               >
@@ -151,7 +153,7 @@ export const CodeRow = memo(function CodeRow({ account, now, onRemove, onNext }:
                 style={{ width: 16, height: 16 }}
               />
               <Text className="text-[15px] font-semibold" style={{ color: copied ? c.success : c.foreground }}>
-                {copied ? "Kopierad!" : "Kopiera"}
+                {copied ? t("row.copied") : t("row.copy")}
               </Text>
             </View>
           </View>

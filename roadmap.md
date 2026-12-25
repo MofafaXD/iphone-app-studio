@@ -12,3 +12,5 @@
 - [x] Security: clipboard expiry, screen-capture block, inactivity lock (phone parts not tried on an iPhone; the screen-capture block needs a new .ipa)
 - [ ] Bind the vault to the current Face ID; after a Face ID change only BankID opens it, and a BankID unlock binds it to the new Face ID (accounts are kept, not erased). The user chose to turn it on together with BankID, not before; waits on the user confirming that BankID unlock works on their phone.
 - [x] Appearance choice: light, dark or automatic (follows the phone), on the Enheter tab
+- [x] BankID setup screen on first start: signing in creates the vault (rule covered by tests, screen checked in Quick view where BankID is skipped; never run on a phone)
+- [x] Swedish and English: follows the phone's language, switchable under Enheter (checked in Quick view; the phone-language read needs a new .ipa; the iPhone's Face ID and camera permission prompts stay in Swedish)

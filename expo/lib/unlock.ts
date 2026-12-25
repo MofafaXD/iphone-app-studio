@@ -16,15 +16,19 @@ export type CheckResult = "ok" | "cancelled" | "unavailable" | "not_set_up" | "l
  * Every way into the vault ends here. On a phone nothing opens it without the phone's biometric check:
  * the phone's passcode is never accepted in its place. Only Quick view, which has no such check, passes without one.
  */
-export async function deviceCheck(os: string, auth: DeviceAuth | null): Promise<CheckResult> {
+export async function deviceCheck(
+  os: string,
+  auth: DeviceAuth | null,
+  text: { prompt: string; cancel: string } = { prompt: "Lås upp Nyckel", cancel: "Avbryt" },
+): Promise<CheckResult> {
   if (os === "web") return "ok";
   if (!auth) return "unavailable";
   try {
     // Asked first: without biometrics there is nothing to prompt for, and the passcode is not an option.
     if (!(await auth.isEnrolledAsync())) return "not_set_up";
     const result = await auth.authenticateAsync({
-      promptMessage: "Lås upp Nyckel",
-      cancelLabel: "Avbryt",
+      promptMessage: text.prompt,
+      cancelLabel: text.cancel,
       // Biometrics only: no passcode after failed attempts, and no "Enter Passcode" button in the prompt.
       disableDeviceFallback: true,
       fallbackLabel: "",

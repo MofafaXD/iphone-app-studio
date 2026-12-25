@@ -10,29 +10,31 @@ import { Scanner } from "@/components/vault/Scanner";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { success } from "@/lib/haptics";
+import { useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { camera } from "@/lib/native";
 import { space } from "@/lib/theme";
 import { type Algorithm, isValidSecret, type OtpType, PERIOD, type ScannedAccount } from "@/lib/totp";
 import { type NewAccount, sameAccount, useVault } from "@/lib/vault";
 
-const types: { label: string; value: OtpType }[] = [
-  { label: "Tidsbaserad", value: "totp" },
-  { label: "Räknarbaserad", value: "hotp" },
-];
 const algorithms: { label: string; value: Algorithm }[] = [
   { label: "SHA-1", value: "SHA1" },
   { label: "SHA-256", value: "SHA256" },
   { label: "SHA-512", value: "SHA512" },
 ];
-const digitChoices: { label: string; value: "6" | "8" }[] = [
-  { label: "6 siffror", value: "6" },
-  { label: "8 siffror", value: "8" },
-];
 
 export default function AddAccountScreen() {
   const router = useRouter();
   const toast = useToast();
+  const t = useT();
+  const types: { label: string; value: OtpType }[] = [
+    { label: t("add.timeBased"), value: "totp" },
+    { label: t("add.counterBased"), value: "hotp" },
+  ];
+  const digitChoices: { label: string; value: "6" | "8" }[] = [
+    { label: t("add.digits", { digits: 6 }), value: "6" },
+    { label: t("add.digits", { digits: 8 }), value: "8" },
+  ];
   const insets = useSafeAreaInsets();
   const { accounts, addAccount, addAccounts, touch } = useVault();
   const [scanning, setScanning] = useState(false);
@@ -67,7 +69,7 @@ export default function AddAccountScreen() {
     const account = addAccount(input);
     success();
     router.back();
-    toast.show({ message: `${account.service} tillagt`, symbol: "checkmark.circle.fill" });
+    toast.show({ message: t("add.added", { service: account.service }), symbol: "checkmark.circle.fill" });
   };
 
   // A scanned code fills the form, so the name can be checked before the account is saved.
@@ -80,7 +82,7 @@ export default function AddAccountScreen() {
       success();
       router.back();
       toast.show({
-        message: count === 0 ? "Alla konton fanns redan" : count === 1 ? "1 konto tillagt" : `${count} konton tillagda`,
+        message: count === 0 ? t("add.allExisted") : count === 1 ? t("add.oneAdded") : t("add.manyAdded", { count }),
         symbol: "checkmark.circle.fill",
       });
       return;
@@ -117,7 +119,7 @@ export default function AddAccountScreen() {
       ]}
     >
       <Text accessibilityRole="header" className="mb-inset text-center text-[17px] font-semibold leading-[22px]">
-        Lägg till konto
+        {t("add.title")}
       </Text>
       <Button
         variant="tinted"
@@ -126,32 +128,32 @@ export default function AddAccountScreen() {
         accessibilityState={{ disabled: !camera }}
         className={camera ? "min-h-[52px]" : "min-h-[52px] opacity-50"}
       >
-        Skanna QR-kod
+        {t("add.scan")}
       </Button>
       <Text className="mt-stack text-center text-[13px] leading-[18px] text-muted-foreground">
         {fromScan
-          ? "QR-koden är läst. Kontrollera uppgifterna och tryck på Lägg till."
+          ? t("add.scanRead")
           : camera
-          ? "Eller skriv in nyckeln som tjänsten visar."
-          : "Skanning kommer med nästa version av appen. Skriv in nyckeln så länge."}
+          ? t("add.orType")
+          : t("add.scanLater")}
       </Text>
 
       <View className="mt-group gap-inset">
-        <Field label="Tjänst" error={tried && serviceMissing ? "Skriv vilken tjänst kontot hör till." : undefined}>
+        <Field label={t("add.service")} error={tried && serviceMissing ? t("add.serviceMissing") : undefined}>
           <Input
             value={service}
             onChangeText={(text) => {
               touch();
               setService(text);
             }}
-            placeholder="Till exempel Google"
+            placeholder={t("add.servicePlaceholder")}
             autoCorrect={false}
             returnKeyType="next"
             onSubmitEditing={() => userRef.current?.focus()}
             className="text-[17px]"
           />
         </Field>
-        <Field label="Konto eller e-post">
+        <Field label={t("add.user")}>
           <Input
             ref={userRef}
             value={user}
@@ -159,7 +161,7 @@ export default function AddAccountScreen() {
               touch();
               setUser(text);
             }}
-            placeholder="namn@exempel.se"
+            placeholder={t("add.userPlaceholder")}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="email-address"
@@ -170,14 +172,14 @@ export default function AddAccountScreen() {
           />
         </Field>
         <Field
-          label="Hemlig nyckel"
+          label={t("add.secret")}
           error={
             !tried
               ? undefined
               : secretInvalid
-                ? "Nyckeln ska vara minst 16 tecken och bara innehålla A–Z och 2–7."
+                ? t("add.secretInvalid")
                 : duplicate
-                  ? "Det här kontot finns redan i Nyckel."
+                  ? t("add.duplicate")
                   : undefined
           }
         >
@@ -204,7 +206,7 @@ export default function AddAccountScreen() {
       {more ? (
         <View className="mt-group gap-item">
           <Text className="text-[13px] leading-[18px] text-muted-foreground">
-            Ändra bara det här om tjänsten säger det. De flesta använder tidsbaserad, SHA-1 och 6 siffror.
+            {t("add.moreHelp")}
           </Text>
           <SegmentedControl options={types} value={type} onChange={setType} />
           <SegmentedControl options={algorithms} value={algorithm} onChange={setAlgorithm} />
@@ -212,15 +214,15 @@ export default function AddAccountScreen() {
         </View>
       ) : (
         <Button variant="ghost" onPress={() => setMore(true)} className="mt-stack">
-          Fler inställningar
+          {t("add.more")}
         </Button>
       )}
 
       <Button onPress={save} className="mt-group min-h-[52px]">
-        Lägg till
+        {t("add.submit")}
       </Button>
       <Button variant="ghost" onPress={() => router.back()} className="mt-stack">
-        Avbryt
+        {t("cancel")}
       </Button>
       {camera ? <Scanner visible={scanning} onClose={() => setScanning(false)} onScanned={scanned} /> : null}
     </ScrollView>
