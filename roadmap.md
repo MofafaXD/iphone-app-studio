@@ -10,5 +10,5 @@
 - [x] Add-account button text readable; swipe a row away to delete (no long press) (checked in Quick view, not on an iPhone)
 - [x] Google Authenticator protocols: TOTP + HOTP, SHA-1/256/512, 6 or 8 digits, any period, import of Google Authenticator's export QR (export import covered by a test only, not scanned from a real Google Authenticator)
 - [x] Security: clipboard expiry, screen-capture block, inactivity lock (phone parts not tried on an iPhone; the screen-capture block needs a new .ipa)
-- [ ] Binding the accounts to the current Face ID (lost for good if Face ID changes): waits on the user's yes or no; not done until they say yes.
+- [ ] Bind the vault to the current Face ID; after a Face ID change only BankID opens it, and a BankID unlock binds it to the new Face ID (accounts are kept, not erased). Waits on the user's answer: turn it on now (locked out until BankID exists if Face ID changes) or together with BankID.
 - [x] Appearance choice: light, dark or automatic (follows the phone), on the Enheter tab
