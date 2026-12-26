@@ -3,10 +3,10 @@
 - [x] Scan real QR codes when adding an account
 - [x] Security pass: phone check on every unlock, keys read only on unlock, device-only storage, cover in app switcher (phone parts not tried on an iPhone)
 - [x] BankID unlock through Idura's test environment: the user confirmed it works on their iPhone (25 Dec 2026). The BankID is set once at setup; linking and unlinking under Enheter are removed.
-- [ ] Linking a computer or another device: not built; the switched-off button was removed from Enheter.
+- [ ] Linking a computer or another device: not built; the switched-off button was removed from Enheter. Asked 26 Dec 2026 how to move accounts (QR code between phones, backup only, or skip); waits on the user's answer.
 - [x] Unlock with biometrics only: the phone's passcode does not open the vault (not tried with real Face ID: the simulator has none enrolled)
 - [x] README: the user edits and pushes it themselves; updated text given in chat, file untouched
-- [ ] Unsigned .ipa built on GitHub for Sideloadly (`.github/workflows/ios-ipa.yml`): written but never run; waits on the user starting it under Actions in the repo and reporting the result.
+- [x] Unsigned .ipa built on GitHub for Sideloadly (`.github/workflows/ios-ipa.yml`): the user builds and sideloads with it; one run (ea0ab3b) failed only because GitHub had no free Mac runner.
 - [x] Add-account button text readable; swipe a row away to delete (no long press) (checked in Quick view, not on an iPhone)
 - [x] Google Authenticator protocols: TOTP + HOTP, SHA-1/256/512, 6 or 8 digits, any period, import of Google Authenticator's export QR (export import covered by a test only, not scanned from a real Google Authenticator)
 - [x] Security: clipboard expiry, screen-capture block, inactivity lock (phone parts not tried on an iPhone; the screen-capture block needs a new .ipa)
