@@ -1,0 +1,4 @@
+{
+  "NSFaceIDUsageDescription": "Nyckel uses Face ID to unlock the vault with your two-step codes.",
+  "NSCameraUsageDescription": "Nyckel uses the camera to scan the QR code when you add an account."
+}

@@ -55,6 +55,11 @@ export function useLanguageChoice(): LanguageChoice {
   return useSyncExternalStore(subscribe, () => choice, () => choice);
 }
 
+/** The language in use right now. */
+export function useLanguage(): Language {
+  return useSyncExternalStore(subscribe, () => current, () => current);
+}
+
 export type Translate = (key: TextKey, values?: Record<string, string | number>) => string;
 
 /** The app's text in the language in use; the screen redraws when the language changes. */

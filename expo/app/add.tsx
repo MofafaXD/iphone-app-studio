@@ -7,6 +7,7 @@ import { SegmentedControl } from "@/components/native";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Scanner } from "@/components/vault/Scanner";
+import { useAway } from "@/components/vault/useAway";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { success } from "@/lib/haptics";
@@ -37,6 +38,8 @@ export default function AddAccountScreen() {
     { label: t("add.digits", { digits: 8 }), value: "8" },
   ];
   const insets = useSafeAreaInsets();
+  // The sheet lies above the cover the rest of the app gets, so it hides its own fields in the app switcher.
+  const away = useAway();
   const { accounts, addAccount, addAccounts, touch } = useVault();
   const [scanning, setScanning] = useState(false);
   const [service, setService] = useState("");
@@ -117,6 +120,7 @@ export default function AddAccountScreen() {
   return (
     <ScrollView
       className="bg-background"
+      style={{ opacity: away ? 0 : 1 }}
       contentInsetAdjustmentBehavior="automatic"
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"

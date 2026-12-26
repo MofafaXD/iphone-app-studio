@@ -7,6 +7,7 @@ export type DeviceAuth = {
     cancelLabel: string;
     disableDeviceFallback: boolean;
     fallbackLabel: string;
+    biometricsSecurityLevel: "strong";
   }) => Promise<{ success: boolean; error?: string }>;
 };
 
@@ -32,6 +33,8 @@ export async function deviceCheck(
       // Biometrics only: no passcode after failed attempts, and no "Enter Passcode" button in the prompt.
       disableDeviceFallback: true,
       fallbackLabel: "",
+      // On Android, only the strongest class of fingerprint or face sensor counts.
+      biometricsSecurityLevel: "strong",
     });
     if (result.success) return "ok";
     const error = result.error ?? "";

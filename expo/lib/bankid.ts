@@ -105,6 +105,22 @@ export function isBankIdReturn(path: string): boolean {
   return rest.replace(/^\/+|\/+$/g, "") === "bankid";
 }
 
+/** Why a returned address was refused, for the troubleshooting log; the note is the broker's error code only. */
+export function callbackFailure(url: string, attempt: Attempt): { reason: "state" | "denied" | "no_code"; note?: string } {
+  const query = url.split(/[?#]/)[1] ?? "";
+  const value = (name: string) => {
+    const part = query.split("&").find((p) => p.startsWith(`${name}=`));
+    try {
+      return part ? decodeURIComponent(part.slice(name.length + 1)) : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  if (!url.startsWith(BANKID.redirectUri) || value("state") !== attempt.state) return { reason: "state" };
+  const error = value("error");
+  return error ? { reason: "denied", note: error } : { reason: "no_code" };
+}
+
 /** The code from the address the sign-in returned to; an answer to another attempt is refused. */
 export function readCallback(url: string, attempt: Attempt): { code: string } | "cancelled" | "failed" {
   if (!url.startsWith(BANKID.redirectUri)) return "failed";

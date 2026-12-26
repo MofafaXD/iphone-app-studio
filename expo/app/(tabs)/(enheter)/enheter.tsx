@@ -1,14 +1,17 @@
 import { SymbolView } from "expo-symbols";
-import { Platform, ScrollView, View } from "react-native";
+import { useState } from "react";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 
 import { useTabBarClearance } from "@/components/floating-tab-bar";
 import { HeaderActions, SegmentedControl } from "@/components/native";
 import { Text } from "@/components/ui/Text";
+import { Troubleshoot } from "@/components/vault/Troubleshoot";
 import { useBiometryName } from "@/components/vault/useBiometryName";
 import { type Appearance, setAppearance, useAppearance } from "@/lib/appearance";
 import { bankIdAvailable, useBankIdLinked } from "@/lib/bankidFlow";
 import { type LanguageChoice, setLanguage, useLanguageChoice, useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
+import { useSignInLog } from "@/lib/signInLogStore";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
 import { AUTOLOCK_MINUTES, useVault } from "@/lib/vault";
@@ -40,6 +43,8 @@ export default function EnheterScreen() {
     { label: "English", value: "en" },
   ];
   const linked = useBankIdLinked();
+  const [help, setHelp] = useState(false);
+  const errors = useSignInLog().events.length;
 
   return (
     <>
@@ -86,6 +91,30 @@ export default function EnheterScreen() {
           <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">{t("devices.testNote")}</Text>
         ) : null}
 
+        <View className="mt-group h-hairline bg-border" />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setHelp(true)}
+          className="min-h-[64px] flex-row items-center gap-item py-item active:opacity-60"
+        >
+          <View className="flex-1">
+            <Text className="text-[17px] font-semibold leading-[22px]">{t("help.title")}</Text>
+            <Text className="text-[13px] leading-[18px] text-muted-foreground">{t("help.row")}</Text>
+          </View>
+          {errors > 0 ? (
+            <Text className="text-[17px] leading-[22px] text-muted-foreground" style={{ fontVariant: ["tabular-nums"] }}>
+              {errors}
+            </Text>
+          ) : null}
+          <SymbolView
+            {...symbolProps("chevron.right")}
+            size={14}
+            tintColor={c.mutedForeground}
+            style={{ width: 14, height: 14 }}
+          />
+        </Pressable>
+        <View className="h-hairline bg-border" />
+
         <Text accessibilityRole="header" className="mt-group text-[22px] font-bold leading-[28px]">
           {t("devices.appearance")}
         </Text>
@@ -127,6 +156,7 @@ export default function EnheterScreen() {
           {t("devices.autolock", { minutes: AUTOLOCK_MINUTES })}
         </Text>
       </ScrollView>
+      <Troubleshoot visible={help} onClose={() => setHelp(false)} />
     </>
   );
 }

@@ -15,7 +15,10 @@
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
-      "bundleIdentifier": "app.p91a42d8daf4d437bb17bb89c0ba82d07"
+      "bundleIdentifier": "app.p91a42d8daf4d437bb17bb89c0ba82d07",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
     },
     "web": {
       "bundler": "metro",
@@ -33,13 +36,13 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Nyckel använder Face ID för att låsa upp valvet med dina tvåstegskoder."
+          "faceIDPermission": "Nyckel uses Face ID to unlock the vault with your two-step codes."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Nyckel använder kameran för att skanna QR-koden när du lägger till ett konto.",
+          "cameraPermission": "Nyckel uses the camera to scan the QR code when you add an account.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -48,6 +51,10 @@
     ],
     "android": {
       "package": "app.p91a42d8daf4d437bb17bb89c0ba82d07"
+    },
+    "locales": {
+      "sv": "./locales/sv.json",
+      "en": "./locales/en.json"
     }
   }
 }

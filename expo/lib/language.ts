@@ -44,7 +44,7 @@ const sv = {
   "biometry.finger": "fingeravtryck",
 
   "tabs.codes": "Koder",
-  "tabs.devices": "Enheter",
+  "tabs.devices": "Inställningar",
 
   "codes.add": "Lägg till konto",
   "codes.lock": "Lås valv",
@@ -123,12 +123,55 @@ const sv = {
   "devices.languageHelp": "Automatiskt följer telefonens språk: svenska på en svensk telefon, annars engelska.",
   "devices.protection": "Så skyddas ditt valv",
   "devices.principle1": "Nycklarna sparas bara på den här telefonen, i dess säkra lagring.",
-  "devices.principle2": "Ingenting skickas till någon server och inga lösenord lagras.",
+  "devices.principle2":
+    "Koder och nycklar skickas aldrig till någon server, och inga lösenord lagras. Felsökningen skickar bara feltyp och tid, och bara när du ber om en sammanfattning.",
   "devices.principle3":
     "Valvet öppnas bara med Face ID, fingeravtryck eller ditt kopplade BankID, aldrig med en kod eller ett lösenord.",
   "devices.principle4":
     "Koderna går inte att fotografera eller spela in från skärmen, och en kopierad kod lämnar inte telefonen.",
   "devices.autolock": "Valvet låses automatiskt när du inte har rört appen på {minutes} minuter och när du lämnar den.",
+
+  "help.title": "Felsökning",
+  "help.link": "Problem med inloggningen?",
+  "help.row": "Inloggningar som inte gick igenom",
+  "help.intro":
+    "Här sparas inloggningar till valvet som inte gick igenom. Loggen innehåller bara vad som gick fel och när, aldrig koder, nycklar, namn eller personnummer.",
+  "help.empty": "Inga inloggningsfel har sparats. Om en inloggning misslyckas visas den här.",
+  "help.recent": "Senaste felen",
+  "help.new": "Nytt",
+  "help.ask": "Sammanfatta nya fel med AI",
+  "help.askNote":
+    "Skickar feltyp och tid för {count} nya fel till Nyckels server, där en AI-tjänst skriver orsak och nästa steg. Inget annat lämnar telefonen.",
+  "help.askNoteOne":
+    "Skickar feltyp och tid för 1 nytt fel till Nyckels server, där en AI-tjänst skriver orsak och nästa steg. Inget annat lämnar telefonen.",
+  "help.noNew": "Inga nya fel sedan den senaste sammanfattningen.",
+  "help.working": "Sammanfattar…",
+  "help.retry": "Försök igen",
+  "help.summary": "Sammanfattning",
+  "help.cause": "Trolig orsak",
+  "help.steps": "Nästa steg",
+  "help.aiNote": "Skriven av AI {time} utifrån felloggen. Den kan ha fel.",
+  "help.failed": "Sammanfattningen kunde inte hämtas. Kontrollera internetanslutningen och försök igen.",
+  "help.unavailable": "Den här versionen av appen kan inte nå Nyckels server. Uppdatera appen.",
+  "help.busy": "AI-tjänsten är inte tillgänglig just nu. Försök igen om en stund.",
+  "help.clear": "Rensa loggen",
+
+  "err.face_unavailable": "Appen kunde inte använda telefonens biometri",
+  "err.face_not_set_up": "Face ID eller Touch ID är inte påslaget",
+  "err.face_locked_out": "För många misslyckade försök med biometri",
+  "err.face_failed": "Biometrin kände inte igen dig",
+  "err.face_changed": "Face ID har ändrats sedan valvet bands",
+  "err.bankid_unavailable": "Appen saknar stöd för BankID",
+  "err.bankid_window": "BankID-fönstret gick inte att öppna",
+  "err.bankid_state_mismatch": "Svaret hörde inte till den här inloggningen",
+  "err.bankid_denied": "BankID-tjänsten nekade inloggningen",
+  "err.bankid_network": "Ingen kontakt med BankID-tjänsten",
+  "err.bankid_token_rejected": "BankID-tjänsten godtog inte inloggningen",
+  "err.bankid_answer_invalid": "Svaret från BankID gick inte att lita på",
+  "err.bankid_wrong_person": "Ett annat BankID än valvets användes",
+  "err.bankid_save_failed": "BankID kunde inte sparas på telefonen",
+  "err.vault_read_failed": "Valvet gick inte att läsa",
+  "err.storage_failed": "Telefonens säkra lagring svarade inte",
 
   "notFound.title": "Sidan finns inte",
   "notFound.home": "Till startsidan",
@@ -178,7 +221,7 @@ const en: Record<TextKey, string> = {
   "biometry.finger": "fingerprint",
 
   "tabs.codes": "Codes",
-  "tabs.devices": "Devices",
+  "tabs.devices": "Settings",
 
   "codes.add": "Add account",
   "codes.lock": "Lock vault",
@@ -257,12 +300,55 @@ const en: Record<TextKey, string> = {
   "devices.languageHelp": "Automatic follows the phone's language: Swedish on a Swedish phone, otherwise English.",
   "devices.protection": "How your vault is protected",
   "devices.principle1": "The keys are saved on this phone only, in its secure storage.",
-  "devices.principle2": "Nothing is sent to any server and no passwords are stored.",
+  "devices.principle2":
+    "Codes and keys are never sent to any server, and no passwords are stored. Troubleshooting sends only the kind and time of an error, and only when you ask for a summary.",
   "devices.principle3":
     "The vault opens only with Face ID, a fingerprint or your linked BankID, never with a code or a password.",
   "devices.principle4":
     "The codes cannot be photographed or recorded from the screen, and a copied code does not leave the phone.",
   "devices.autolock": "The vault locks by itself when you have not touched the app for {minutes} minutes and when you leave it.",
+
+  "help.title": "Troubleshooting",
+  "help.link": "Trouble signing in?",
+  "help.row": "Sign-ins that did not go through",
+  "help.intro":
+    "Sign-ins to the vault that did not go through are kept here. The log holds only what went wrong and when, never codes, keys, names or personal numbers.",
+  "help.empty": "No sign-in errors have been saved. If a sign-in fails, it shows here.",
+  "help.recent": "Latest errors",
+  "help.new": "New",
+  "help.ask": "Summarise new errors with AI",
+  "help.askNote":
+    "Sends the kind and time of {count} new errors to Nyckel's server, where an AI service writes the cause and next steps. Nothing else leaves the phone.",
+  "help.askNoteOne":
+    "Sends the kind and time of 1 new error to Nyckel's server, where an AI service writes the cause and next steps. Nothing else leaves the phone.",
+  "help.noNew": "No new errors since the last summary.",
+  "help.working": "Summarising…",
+  "help.retry": "Try again",
+  "help.summary": "Summary",
+  "help.cause": "Likely cause",
+  "help.steps": "Next steps",
+  "help.aiNote": "Written by AI {time} from the error log. It can be wrong.",
+  "help.failed": "The summary could not be fetched. Check the internet connection and try again.",
+  "help.unavailable": "This version of the app cannot reach Nyckel's server. Update the app.",
+  "help.busy": "The AI service is not available right now. Try again in a while.",
+  "help.clear": "Clear the log",
+
+  "err.face_unavailable": "The app could not use the phone's biometrics",
+  "err.face_not_set_up": "Face ID or Touch ID is not turned on",
+  "err.face_locked_out": "Too many failed biometric attempts",
+  "err.face_failed": "Biometrics did not recognise you",
+  "err.face_changed": "Face ID has changed since the vault was tied to it",
+  "err.bankid_unavailable": "The app lacks BankID support",
+  "err.bankid_window": "The BankID window could not be opened",
+  "err.bankid_state_mismatch": "The answer did not belong to this sign-in",
+  "err.bankid_denied": "The BankID service refused the sign-in",
+  "err.bankid_network": "No contact with the BankID service",
+  "err.bankid_token_rejected": "The BankID service did not accept the sign-in",
+  "err.bankid_answer_invalid": "The answer from BankID could not be trusted",
+  "err.bankid_wrong_person": "A BankID other than the vault's was used",
+  "err.bankid_save_failed": "BankID could not be saved on the phone",
+  "err.vault_read_failed": "The vault could not be read",
+  "err.storage_failed": "The phone's secure storage did not answer",
 
   "notFound.title": "Screen not found",
   "notFound.home": "Go to the start screen",

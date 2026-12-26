@@ -32,6 +32,10 @@ use the editor.
 # Nyckel
 
 - The app is an Expo phone app under `expo/`; the TanStack Start web app at the root exists only as its future server and has no pages of its own. All vault data stays on the device. Why: the user asked for an iPhone app.
+- The phone sends the server one thing only: the sign-in failure report built by `toReport` in `expo/lib/signInLog.ts` (kind, age, cleaned note), and only on the person's tap in `Troubleshoot`. `src/routes/api/public/signin-diagnosis.ts` takes kinds from a fixed list and no free text, and stores nothing. Why: nothing that identifies the person or the vault may leave the phone, the caller cannot be verified while locked out, and the route must not become an open AI proxy.
+- Failed sign-ins are noted with `logSignInError` (`expo/lib/signInLogStore.ts`) at the place they fail; the kinds are listed in `expo/lib/signInLog.ts` and `src/lib/signin-diagnosis.ts`, held together by a test. Why: the troubleshooting view and the AI summary read that log.
+- The account backup (`expo/lib/backup.ts`, `src/lib/backup.server.ts`) is prepared and unused: no screen, route or table. Wire it up only with production BankID. Why: in the test environment anyone can issue a test BankID for the same personal number.
+- On a phone the vault is stored in secure storage or not at all; ordinary storage is for Quick view only. Why: keys must never land in plain storage.
 - The server runs on Cloudflare Workers and cannot present a TLS client certificate, so BankID's own API (test or production) is not called from it; BankID needs a broker with a key-based API. Why: BankID requires mutual TLS.
 - The vault's screens are mounted only while it is unlocked (`Gate` in `expo/app/_layout.tsx`); locking unmounts them. Why: codes must not stay in memory or on screen behind the lock screen.
 - Code generation and QR parsing live in `expo/lib/totp.ts` with tests in `totp.test.ts` (`bun test` from `expo/`); hashing comes from the pure-JS `@noble/hashes`, never a hand-written hash or the global `crypto`. Why: the phone has no global `crypto`, and an audited library is safer than our own.

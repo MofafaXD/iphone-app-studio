@@ -1,0 +1,4 @@
+{
+  "NSFaceIDUsageDescription": "Nyckel använder Face ID för att låsa upp valvet med dina tvåstegskoder.",
+  "NSCameraUsageDescription": "Nyckel använder kameran för att skanna QR-koden när du lägger till ett konto."
+}

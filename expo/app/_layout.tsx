@@ -6,7 +6,7 @@ import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { AppState, Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
@@ -21,10 +21,12 @@ import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 import { LockScreen } from "../components/vault/LockScreen";
 import { SetupScreen } from "../components/vault/SetupScreen";
+import { useAway } from "../components/vault/useAway";
 import { useThemeColors } from "../lib/theme";
 import { loadAppearance } from "../lib/appearance";
 import { loadLanguage } from "../lib/i18n";
 import { readSetupNeeded } from "../lib/setupFlow";
+import { loadSignInLog } from "../lib/signInLogStore";
 import { screenCapture } from "../lib/native";
 import { useVault, VaultProvider } from "../lib/vault";
 
@@ -116,18 +118,14 @@ function Gate() {
     screenCapture?.preventScreenCaptureAsync().catch(() => {});
     loadAppearance();
     loadLanguage();
+    loadSignInLog();
     readSetupNeeded().then(setSetup);
   }, []);
   // Null while the phone answers whether a vault exists; the first start goes through BankID.
   const [setup, setSetup] = useState<boolean | null>(null);
   const c = useThemeColors();
   // Covers the codes the moment the app leaves the foreground, so the app switcher's picture shows none.
-  const [away, setAway] = useState(false);
-  useEffect(() => {
-    if (Platform.OS === "web") return;
-    const sub = AppState.addEventListener("change", (state) => setAway(state !== "active"));
-    return () => sub.remove();
-  }, []);
+  const away = useAway();
   if (!unlocked) {
     if (setup === null) return <View className="flex-1 bg-key" />;
     return setup ? <SetupScreen onDone={() => setSetup(false)} /> : <LockScreen />;

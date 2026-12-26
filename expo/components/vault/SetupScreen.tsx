@@ -11,10 +11,12 @@ import { success, tick } from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { passPreviewSetup } from "@/lib/setupFlow";
+import { useSignInLog } from "@/lib/signInLogStore";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
 import { useVault } from "@/lib/vault";
 
+import { Troubleshoot } from "./Troubleshoot";
 import { useBiometryName } from "./useBiometryName";
 
 /** The first start: signing in with BankID creates the vault and links that BankID to it, for good. */
@@ -27,6 +29,8 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const preview = Platform.OS === "web";
+  const [help, setHelp] = useState(false);
+  const hasErrors = useSignInLog().events.length > 0;
 
   const start = async () => {
     tick();
@@ -107,8 +111,18 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
           >
             {notice ?? (preview ? t("setup.preview") : t("bankid.test"))}
           </Text>
+          {hasErrors ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setHelp(true)}
+              className="min-h-[44px] items-center justify-center active:opacity-60"
+            >
+              <Text className="text-[15px] leading-[20px] text-key-foreground underline">{t("help.link")}</Text>
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
+      <Troubleshoot visible={help} onClose={() => setHelp(false)} />
     </View>
   );
 }

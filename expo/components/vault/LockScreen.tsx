@@ -11,11 +11,13 @@ import { success, tick } from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { localAuth } from "@/lib/native";
+import { logSignInError, useSignInLog } from "@/lib/signInLogStore";
 import { symbolProps } from "@/lib/symbols";
 import { deviceCheck } from "@/lib/unlock";
 import { space, useThemeColors } from "@/lib/theme";
 import { useVault } from "@/lib/vault";
 
+import { Troubleshoot } from "./Troubleshoot";
 import { useBiometryName } from "./useBiometryName";
 import { VerifyModal } from "./VerifyModal";
 
@@ -37,6 +39,10 @@ export function LockScreen() {
   const biometry = useBiometryName();
   const [notice, setNotice] = useState<string | null>(null);
   const [bankIdBusy, setBankIdBusy] = useState(false);
+  // One check at a time: a second tap must not put a second prompt on top of the first.
+  const [faceBusy, setFaceBusy] = useState(false);
+  const [help, setHelp] = useState(false);
+  const hasErrors = useSignInLog().events.length > 0;
 
   // A vault from before BankID gets its BankID here, once, and only if the phone's own check agrees.
   const confirmOwner = async () => {
@@ -48,6 +54,7 @@ export function LockScreen() {
 
   // The second way in: a fresh BankID check by the person the vault belongs to.
   const startBankId = async () => {
+    if (faceBusy || bankIdBusy) return;
     tick();
     setNotice(null);
     setBankIdBusy(true);
@@ -65,6 +72,7 @@ export function LockScreen() {
       void bindFace();
       success();
     } else {
+      logSignInError("vault_read_failed");
       setNotice(t("lock.readFailed"));
     }
   };
@@ -79,13 +87,18 @@ export function LockScreen() {
 
   // On a phone the vault opens after the phone's biometric check, never its passcode.
   const verifyAndOpen = async () => {
+    if (faceBusy || bankIdBusy) return;
+    setFaceBusy(true);
     const result = await faceCheck({ prompt: t("lock.prompt"), cancel: t("cancel") });
+    setFaceBusy(false);
     if (result === "cancelled") return;
     if (result !== "ok") {
+      logSignInError(`face_${result}`);
       setNotice(t(checkNotice[result], { biometry }));
     } else if (await unlock()) {
       success();
     } else {
+      logSignInError("vault_read_failed");
       setNotice(t("lock.readFailed"));
     }
   };
@@ -128,14 +141,16 @@ export function LockScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={startUnlock}
+            disabled={faceBusy || bankIdBusy}
+            accessibilityState={{ disabled: faceBusy || bankIdBusy, busy: faceBusy }}
             className="min-h-[56px] items-center justify-center rounded-control bg-key-foreground px-inset active:opacity-80"
           >
             <Text className="text-[17px] font-semibold text-key">{t("lock.unlockWith", { biometry })}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: bankIdBusy, busy: bankIdBusy }}
-            disabled={bankIdBusy}
+            accessibilityState={{ disabled: bankIdBusy || faceBusy, busy: bankIdBusy }}
+            disabled={bankIdBusy || faceBusy}
             onPress={startBankId}
             className="min-h-[56px] items-center justify-center rounded-control px-inset py-stack active:opacity-70"
             style={{ borderWidth: 1.5, borderColor: c.keyForeground }}
@@ -153,9 +168,19 @@ export function LockScreen() {
               {notice}
             </Text>
           ) : null}
+          {hasErrors ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setHelp(true)}
+              className="min-h-[44px] items-center justify-center active:opacity-60"
+            >
+              <Text className="text-[15px] leading-[20px] text-key-foreground underline">{t("help.link")}</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
 
+      <Troubleshoot visible={help} onClose={() => setHelp(false)} />
       <VerifyModal
         visible={standIn}
         onCancel={() => setStandIn(false)}

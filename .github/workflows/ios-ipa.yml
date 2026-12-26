@@ -18,6 +18,8 @@ jobs:
     env:
       EXPO_NO_TELEMETRY: "1"
       CI: "1"
+      # Where the app finds its server (the AI summary in the troubleshooting view).
+      EXPO_PUBLIC_LOVABLE_API_URL: https://project--91a42d8d-af4d-437b-b17b-b89c0ba82d07-dev.lovable.app
     steps:
       - uses: actions/checkout@v4
 

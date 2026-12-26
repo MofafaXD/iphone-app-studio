@@ -10,33 +10,44 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicSigninDiagnosisRouteImport } from './routes/api/public/signin-diagnosis'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSigninDiagnosisRoute =
+  ApiPublicSigninDiagnosisRouteImport.update({
+    id: '/api/public/signin-diagnosis',
+    path: '/api/public/signin-diagnosis',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/signin-diagnosis': typeof ApiPublicSigninDiagnosisRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/signin-diagnosis': typeof ApiPublicSigninDiagnosisRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/signin-diagnosis': typeof ApiPublicSigninDiagnosisRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/api/public/signin-diagnosis'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/api/public/signin-diagnosis'
+  id: '__root__' | '/' | '/api/public/signin-diagnosis'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicSigninDiagnosisRoute: typeof ApiPublicSigninDiagnosisRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +59,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/signin-diagnosis': {
+      id: '/api/public/signin-diagnosis'
+      path: '/api/public/signin-diagnosis'
+      fullPath: '/api/public/signin-diagnosis'
+      preLoaderRoute: typeof ApiPublicSigninDiagnosisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicSigninDiagnosisRoute: ApiPublicSigninDiagnosisRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -23,8 +23,15 @@ export const AUTOLOCK_MINUTES = 2;
 
 export type NewAccount = { service: string; user: string; secret: string } & OtpSettings;
 
+/** Keys go in the phone's secure storage or nowhere: only Quick view, which has none, uses ordinary storage. */
+function plainStorageAllowed(): boolean {
+  if (Platform.OS !== "web") throw new Error("This install has no secure storage");
+  return true;
+}
+
 async function read(): Promise<string | null> {
-  return secureStore ? secureStore.getItemAsync(STORE_KEY) : AsyncStorage.getItem(STORE_KEY);
+  if (secureStore) return secureStore.getItemAsync(STORE_KEY);
+  return plainStorageAllowed() ? AsyncStorage.getItem(STORE_KEY) : null;
 }
 
 async function write(raw: string) {
@@ -33,7 +40,7 @@ async function write(raw: string) {
     await secureStore.setItemAsync(STORE_KEY, raw, {
       keychainAccessible: secureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     });
-  else await AsyncStorage.setItem(STORE_KEY, raw);
+  else if (plainStorageAllowed()) await AsyncStorage.setItem(STORE_KEY, raw);
 }
 
 /** True when a vault has been saved on this phone; what it holds is not kept. */
