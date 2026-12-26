@@ -11,6 +11,8 @@ import { useToast } from "@/components/ui/Toast";
 import { CodeRow } from "@/components/vault/CodeRow";
 import { CodeTimer } from "@/components/vault/CodeTimer";
 import { useCodeClock, useSeconds } from "@/components/vault/useCodeClock";
+import { useServerCopy } from "@/components/vault/useServerCopy";
+import { backupOn } from "@/lib/backupFlow";
 import { tick } from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
@@ -24,6 +26,7 @@ export default function KoderScreen() {
   const t = useT();
   const clearance = useTabBarClearance();
   const { accounts, lock, removeAccount, restoreAccount, clearSamples, saveFailed, nextCode } = useVault();
+  const server = useServerCopy();
   const counter = useCodeClock();
   // Accounts on the usual 30 seconds share one clock; only the others need the time by the second.
   const ownClock = useCallback((a: Account) => {
@@ -111,11 +114,30 @@ export default function KoderScreen() {
         }
         ListEmptyComponent={
           accounts.length === 0 ? (
-            <EmptyState
-              title={t("codes.emptyTitle")}
-              description={t("codes.emptyText")}
-              action={{ label: t("codes.add"), onPress: add }}
-            />
+            <View>
+              <EmptyState
+                title={t("codes.emptyTitle")}
+                description={t("codes.emptyText")}
+                action={{ label: t("codes.add"), onPress: add }}
+              />
+              {/* A new phone: the person's codes may be waiting on the server. */}
+              {backupOn ? (
+                <View className="mt-inset gap-stack px-margin">
+                  <Text className="text-center text-[15px] leading-[20px] text-muted-foreground">
+                    {server.notice?.text ?? t("backup.newPhone")}
+                  </Text>
+                  <Button
+                    variant="tinted"
+                    onPress={server.fetch}
+                    disabled={server.busy}
+                    accessibilityState={{ disabled: server.busy, busy: server.busy }}
+                    className="min-h-[52px]"
+                  >
+                    {server.busy ? t("backup.working") : t("backup.restore")}
+                  </Button>
+                </View>
+              ) : null}
+            </View>
           ) : (
             <Text className="mt-group px-margin text-center text-[15px] text-muted-foreground">
               {t("codes.noMatch", { query: query.trim() })}

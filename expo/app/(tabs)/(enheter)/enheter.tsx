@@ -9,21 +9,64 @@ import { Button } from "@/components/ui/Button";
 import { MoveAccounts } from "@/components/vault/MoveAccounts";
 import { Troubleshoot } from "@/components/vault/Troubleshoot";
 import { useBiometryName } from "@/components/vault/useBiometryName";
+import { useServerCopy } from "@/components/vault/useServerCopy";
 import { type Appearance, setAppearance, useAppearance } from "@/lib/appearance";
-import { backupOn, restoreBackup, saveBackup } from "@/lib/backupFlow";
+import { backupOn } from "@/lib/backupFlow";
 import { bankIdAvailable, useBankIdLinked } from "@/lib/bankidFlow";
 import { type LanguageChoice, setLanguage, useLanguageChoice, useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
 import { useSignInLog } from "@/lib/signInLogStore";
+import { useStorageChoice } from "@/lib/storageChoice";
 import { symbolProps } from "@/lib/symbols";
 import { space, useThemeColors } from "@/lib/theme";
 import { AUTOLOCK_MINUTES, useVault } from "@/lib/vault";
 
 
+/** One of the two places the codes can be kept, with what it costs. */
+function StorageOption(props: {
+  selected: boolean;
+  disabled: boolean;
+  title: string;
+  price: string;
+  text: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected: props.selected, disabled: props.disabled }}
+      disabled={props.disabled}
+      onPress={props.onPress}
+      className={
+        props.selected
+          ? "min-h-[64px] flex-row gap-item rounded-control border border-foreground bg-card p-inset active:opacity-70"
+          : "min-h-[64px] flex-row gap-item rounded-control border border-border p-inset active:opacity-70"
+      }
+    >
+      <View
+        className={
+          props.selected
+            ? "mt-[2px] h-[20px] w-[20px] items-center justify-center rounded-full border-2 border-foreground"
+            : "mt-[2px] h-[20px] w-[20px] rounded-full border-2 border-border"
+        }
+      >
+        {props.selected ? <View className="h-[10px] w-[10px] rounded-full bg-foreground" /> : null}
+      </View>
+      <View className="flex-1 gap-inline">
+        <View className="flex-row items-baseline justify-between gap-item">
+          <Text className="flex-1 text-[17px] font-semibold leading-[22px]">{props.title}</Text>
+          <Text className="text-[15px] font-semibold leading-[20px]">{props.price}</Text>
+        </View>
+        <Text className="text-[13px] leading-[18px] text-muted-foreground">{props.text}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 export default function EnheterScreen() {
   const c = useThemeColors();
   const clearance = useTabBarClearance();
-  const { lock, accounts, addAccounts } = useVault();
+  const { lock } = useVault();
   const biometry = useBiometryName();
   const appearance = useAppearance();
   const language = useLanguageChoice();
@@ -48,53 +91,9 @@ export default function EnheterScreen() {
   const linked = useBankIdLinked();
   const [help, setHelp] = useState(false);
   const [move, setMove] = useState(false);
-  const [backupBusy, setBackupBusy] = useState(false);
-  const [backupNotice, setBackupNotice] = useState<{ text: string; bad: boolean } | null>(null);
-
-  const backupProblem = (why: "off" | "wrong_person" | "unavailable" | "failed") =>
-    setBackupNotice({
-      bad: true,
-      text: t(
-        why === "off"
-          ? "backup.off"
-          : why === "wrong_person"
-            ? "lock.wrongPerson"
-            : why === "unavailable"
-              ? "bankid.oldApp"
-              : "backup.failed",
-      ),
-    });
-
-  const backUp = async () => {
-    if (backupBusy) return;
-    if (!accounts.some((a) => !a.sample)) return setBackupNotice({ bad: false, text: t("backup.empty") });
-    setBackupNotice(null);
-    setBackupBusy(true);
-    const result = await saveBackup(accounts);
-    setBackupBusy(false);
-    if (result === "cancelled") return;
-    if (result === "ok") return setBackupNotice({ bad: false, text: t("backup.saved") });
-    backupProblem(result);
-  };
-
-  const restore = async () => {
-    if (backupBusy) return;
-    setBackupNotice(null);
-    setBackupBusy(true);
-    const result = await restoreBackup();
-    setBackupBusy(false);
-    if (result === "cancelled") return;
-    if (result === "none") return setBackupNotice({ bad: false, text: t("backup.none") });
-    if (typeof result === "string") return backupProblem(result);
-    // Accounts already here are skipped, and a taken name is numbered, as with any import.
-    const added = addAccounts(result);
-    setBackupNotice({
-      bad: false,
-      text:
-        added === 0 ? t("backup.restoredNone") : added === 1 ? t("backup.restoredOne") : t("backup.restored", { count: added }),
-    });
-  };
   const errors = useSignInLog().events.length;
+  const storage = useStorageChoice();
+  const server = useServerCopy();
 
   return (
     <>
@@ -142,33 +141,51 @@ export default function EnheterScreen() {
         ) : null}
 
         <Text accessibilityRole="header" className="mt-group text-[22px] font-bold leading-[28px]">
-          {t("backup.title")}
+          {t("storage.title")}
         </Text>
-        <Text className="mt-stack text-[15px] leading-[20px] text-muted-foreground">
-          {t(backupOn ? "backup.on" : "backup.off")}
-        </Text>
+        <Text className="mt-stack text-[15px] leading-[20px] text-muted-foreground">{t("storage.intro")}</Text>
+        <View accessibilityRole="radiogroup" className="mt-item gap-stack">
+          <StorageOption
+            selected={storage === "local"}
+            disabled={server.busy}
+            title={t("storage.local")}
+            price={t("storage.localPrice")}
+            text={t("storage.localText")}
+            onPress={() => storage !== "local" && void server.remove()}
+          />
+          <StorageOption
+            selected={storage === "server"}
+            disabled={!backupOn || server.busy}
+            title={t("storage.server")}
+            price={t("storage.serverPrice")}
+            text={t(backupOn ? "storage.serverText" : "storage.serverOff")}
+            onPress={() => storage !== "server" && void server.save()}
+          />
+        </View>
         {backupOn ? (
           <View className="mt-item gap-stack">
-            <Button onPress={backUp} disabled={backupBusy} accessibilityState={{ disabled: backupBusy, busy: backupBusy }}>
-              {backupBusy ? t("backup.working") : t("backup.save")}
-            </Button>
+            {storage === "server" ? (
+              <Button onPress={server.save} disabled={server.busy} accessibilityState={{ disabled: server.busy, busy: server.busy }}>
+                {server.busy ? t("backup.working") : t("backup.save")}
+              </Button>
+            ) : null}
             <Button
               variant="tinted"
-              onPress={restore}
-              disabled={backupBusy}
-              accessibilityState={{ disabled: backupBusy, busy: backupBusy }}
+              onPress={server.fetch}
+              disabled={server.busy}
+              accessibilityState={{ disabled: server.busy, busy: server.busy }}
             >
               {t("backup.restore")}
             </Button>
             <Text
               accessibilityLiveRegion="polite"
               className={
-                backupNotice?.bad
+                server.notice?.bad
                   ? "text-[13px] leading-[18px] text-destructive"
                   : "text-[13px] leading-[18px] text-muted-foreground"
               }
             >
-              {backupNotice?.text ?? " "}
+              {server.notice?.text ?? (storage === "server" ? t("storage.manual") : " ")}
             </Text>
           </View>
         ) : null}

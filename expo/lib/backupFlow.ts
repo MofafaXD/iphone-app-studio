@@ -64,3 +64,12 @@ export async function restoreBackup(): Promise<BackedUpAccount[] | "none" | Back
     return "failed";
   }
 }
+
+/** Removes the person's copy from the server, for someone who goes back to keeping the codes on the phone only. */
+export async function deleteBackup(): Promise<"ok" | BackupFailure> {
+  const idToken = await proof();
+  if (failed(idToken)) return idToken;
+  const response = await send({ action: "delete", idToken });
+  if (response?.status === 503) return "off";
+  return response?.ok ? "ok" : "failed";
+}

@@ -79,6 +79,7 @@ describe("a backup request", () => {
     const store: BackupStore = {
       read: async (owner) => rows.get(owner) ?? null,
       write: async (owner, sealed) => void rows.set(owner, sealed),
+      remove: async (owner) => void rows.delete(owner),
     };
     return { rows, store };
   };
@@ -115,6 +116,11 @@ describe("a backup request", () => {
     expect(await handleBackup({ action: "restore", idToken: mine }, deps)).toEqual({ status: 200, body: { backup } });
     const theirs = await token({ ...claims, sub: "person-2" });
     expect(await handleBackup({ action: "restore", idToken: theirs }, deps)).toEqual({ status: 404, body: { error: "none" } });
+    // Another person's removal leaves my copy alone; my own takes it away.
+    expect((await handleBackup({ action: "delete", idToken: theirs }, deps)).status).toBe(200);
+    expect(rows.size).toBe(1);
+    expect(await handleBackup({ action: "delete", idToken: mine }, deps)).toEqual({ status: 200, body: { deleted: true } });
+    expect(rows.size).toBe(0);
   });
 
   it("refuses a BankID answer it cannot verify, and anything that is not a backup", async () => {
@@ -131,10 +137,11 @@ describe("a backup request", () => {
     expect((await handleBackup({ action: "restore", idToken: await token(claims) }, down)).status).toBe(502);
   });
 
-  it("takes only the two known requests", () => {
+  it("takes only the three known requests", () => {
     const idToken = "a".repeat(40);
     expect(backupRequest.safeParse({ action: "restore", idToken }).success).toBe(true);
-    expect(backupRequest.safeParse({ action: "delete", idToken }).success).toBe(false);
+    expect(backupRequest.safeParse({ action: "delete", idToken }).success).toBe(true);
+    expect(backupRequest.safeParse({ action: "list", idToken }).success).toBe(false);
     expect(backupRequest.safeParse({ action: "restore", idToken, owner: "x" }).success).toBe(false);
     expect(backupRequest.safeParse({ action: "save", idToken }).success).toBe(false);
   });

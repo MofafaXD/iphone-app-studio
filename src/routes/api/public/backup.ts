@@ -57,6 +57,10 @@ export const Route = createFileRoute("/api/public/backup")({
                 .upsert({ owner, sealed, updated_at: new Date().toISOString() });
               if (error) throw new Error("backup write failed");
             },
+            remove: async (owner) => {
+              const { error } = await supabaseAdmin.from("vault_backups").delete().eq("owner", owner);
+              if (error) throw new Error("backup delete failed");
+            },
           };
           const result = await handleBackup(input.data, {
             env,

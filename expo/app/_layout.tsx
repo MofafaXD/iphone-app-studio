@@ -24,6 +24,7 @@ import { SetupScreen } from "../components/vault/SetupScreen";
 import { useAway } from "../components/vault/useAway";
 import { useThemeColors } from "../lib/theme";
 import { loadAppearance } from "../lib/appearance";
+import { loadStorageChoice } from "../lib/storageChoice";
 import { loadLanguage } from "../lib/i18n";
 import { readSetupNeeded } from "../lib/setupFlow";
 import { loadSignInLog } from "../lib/signInLogStore";
@@ -117,6 +118,7 @@ function Gate() {
     // No screenshots or screen recordings of the app, where the phone can stop them.
     screenCapture?.preventScreenCaptureAsync().catch(() => {});
     loadAppearance();
+    void loadStorageChoice();
     loadLanguage();
     loadSignInLog();
     readSetupNeeded().then(setSetup);

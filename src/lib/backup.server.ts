@@ -120,9 +120,10 @@ export function backupSwitch(env: BackupEnv): { issuer: string; clientId: string
 export type BackupStore = {
   read: (owner: string) => Promise<string | null>;
   write: (owner: string, sealed: string) => Promise<void>;
+  remove: (owner: string) => Promise<void>;
 };
 
-export type BackupAnswer = { status: number; body: { error: string } | { saved: true } | { backup: string } };
+export type BackupAnswer = { status: number; body: { error: string } | { saved: true } | { deleted: true } | { backup: string } };
 
 const looksLikeBackup = (text: string) => {
   try {
@@ -161,6 +162,10 @@ export async function handleBackup(
     if (!looksLikeBackup(request.backup)) return { status: 400, body: { error: "invalid" } };
     await deps.store.write(owner, await seal(request.backup, on.key, owner));
     return { status: 200, body: { saved: true } };
+  }
+  if (request.action === "delete") {
+    await deps.store.remove(owner);
+    return { status: 200, body: { deleted: true } };
   }
   const sealed = await deps.store.read(owner);
   if (!sealed) return { status: 404, body: { error: "none" } };

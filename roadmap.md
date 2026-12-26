@@ -19,3 +19,7 @@
 - [x] Felsökningsvy: misslyckade inloggningar loggas på telefonen, och på begäran sammanfattar AI (AI Gateway) de nya felen med orsak och nästa steg. Provad i Quick view med riktigt AI-svar; telefonens anrop till servern är oprovat (förhandsvisningens server hade inte den nya adressen under provet).
 - [x] Säkerhetsgenomgång 26 dec 2026: nycklar sparas aldrig i vanlig lagring på en telefon, lägg till-bladet döljs i appväxlaren, en kontroll i taget på låsskärmen, BankID-svaret väntas högst 20 s, bara stark biometri på Android. Oprovat på telefon.
 - [ ] iPhones frågor om Face ID och kameran på svenska och engelska (`expo/locales/`): inlagt, visar sig först i en ny .ipa.
+- [x] Val av lagring under Inställningar (26 dec 2026): Bara på telefonen (gratis) eller På telefonen och servern (19 kr/mån). Servervalet är säkerhetskopian: går inte att välja med test-BankID; byte tillbaka tar bort serverns kopia. Valet provat i Quick view; servervägen aldrig körd.
+- [x] QR-flytten provad mellan två appar i Quick view: den ena visade koden, den andra skannade med kamera och fick alla fem konton. Inte provad mellan två riktiga telefoner.
+- [x] Säkerhetskontroll 26 dec 2026: snabb och djup genomsökning. Rättat: Quick view sparar inga koder. Kvar som känd avvägning: AI-felsökningen kan anropas av vem som helst (bara AI-kostnad).
+- [ ] Betalning för servervalet, bara telefonen är gratis (användaren 26 dec 2026): visas i valet som 19 kr/mån (användaren lät Lovable bestämma); betalning är inte byggd (köp i en iPhone-app går genom Apple och kräver utvecklarkonto).
