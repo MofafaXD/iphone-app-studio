@@ -2,9 +2,9 @@ import { isValidSecret, type OtpSettings } from "./totp";
 import { type Account, openVault } from "./vaultData";
 
 /**
- * The account backup, prepared but not in use: no screen offers it and nothing leaves the phone. It is turned on
- * only with production BankID (the user's choice), never the test environment, where anyone can issue a test BankID
- * for the same personal number. The server side waits in `src/lib/backup.server.ts`.
+ * The account backup. It is built complete but switched off: `backupAllowed` is false for BankID's test
+ * environment, where anyone can issue a test BankID for the same personal number, and while it is false no screen
+ * offers the backup and nothing leaves the phone. The server side is `src/lib/backup.server.ts`.
  */
 export function backupAllowed(issuer: string): boolean {
   const match = /^https:\/\/([a-z0-9.-]+)\/?$/i.exec(issuer);

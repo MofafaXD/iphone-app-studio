@@ -5,9 +5,12 @@ import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useTabBarClearance } from "@/components/floating-tab-bar";
 import { HeaderActions, SegmentedControl } from "@/components/native";
 import { Text } from "@/components/ui/Text";
+import { Button } from "@/components/ui/Button";
+import { MoveAccounts } from "@/components/vault/MoveAccounts";
 import { Troubleshoot } from "@/components/vault/Troubleshoot";
 import { useBiometryName } from "@/components/vault/useBiometryName";
 import { type Appearance, setAppearance, useAppearance } from "@/lib/appearance";
+import { backupOn, restoreBackup, saveBackup } from "@/lib/backupFlow";
 import { bankIdAvailable, useBankIdLinked } from "@/lib/bankidFlow";
 import { type LanguageChoice, setLanguage, useLanguageChoice, useT } from "@/lib/i18n";
 import { readable } from "@/lib/layout";
@@ -20,7 +23,7 @@ import { AUTOLOCK_MINUTES, useVault } from "@/lib/vault";
 export default function EnheterScreen() {
   const c = useThemeColors();
   const clearance = useTabBarClearance();
-  const { lock } = useVault();
+  const { lock, accounts, addAccounts } = useVault();
   const biometry = useBiometryName();
   const appearance = useAppearance();
   const language = useLanguageChoice();
@@ -44,6 +47,53 @@ export default function EnheterScreen() {
   ];
   const linked = useBankIdLinked();
   const [help, setHelp] = useState(false);
+  const [move, setMove] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupNotice, setBackupNotice] = useState<{ text: string; bad: boolean } | null>(null);
+
+  const backupProblem = (why: "off" | "wrong_person" | "unavailable" | "failed") =>
+    setBackupNotice({
+      bad: true,
+      text: t(
+        why === "off"
+          ? "backup.off"
+          : why === "wrong_person"
+            ? "lock.wrongPerson"
+            : why === "unavailable"
+              ? "bankid.oldApp"
+              : "backup.failed",
+      ),
+    });
+
+  const backUp = async () => {
+    if (backupBusy) return;
+    if (!accounts.some((a) => !a.sample)) return setBackupNotice({ bad: false, text: t("backup.empty") });
+    setBackupNotice(null);
+    setBackupBusy(true);
+    const result = await saveBackup(accounts);
+    setBackupBusy(false);
+    if (result === "cancelled") return;
+    if (result === "ok") return setBackupNotice({ bad: false, text: t("backup.saved") });
+    backupProblem(result);
+  };
+
+  const restore = async () => {
+    if (backupBusy) return;
+    setBackupNotice(null);
+    setBackupBusy(true);
+    const result = await restoreBackup();
+    setBackupBusy(false);
+    if (result === "cancelled") return;
+    if (result === "none") return setBackupNotice({ bad: false, text: t("backup.none") });
+    if (typeof result === "string") return backupProblem(result);
+    // Accounts already here are skipped, and a taken name is numbered, as with any import.
+    const added = addAccounts(result);
+    setBackupNotice({
+      bad: false,
+      text:
+        added === 0 ? t("backup.restoredNone") : added === 1 ? t("backup.restoredOne") : t("backup.restored", { count: added }),
+    });
+  };
   const errors = useSignInLog().events.length;
 
   return (
@@ -91,7 +141,56 @@ export default function EnheterScreen() {
           <Text className="mt-stack text-[13px] leading-[18px] text-muted-foreground">{t("devices.testNote")}</Text>
         ) : null}
 
+        <Text accessibilityRole="header" className="mt-group text-[22px] font-bold leading-[28px]">
+          {t("backup.title")}
+        </Text>
+        <Text className="mt-stack text-[15px] leading-[20px] text-muted-foreground">
+          {t(backupOn ? "backup.on" : "backup.off")}
+        </Text>
+        {backupOn ? (
+          <View className="mt-item gap-stack">
+            <Button onPress={backUp} disabled={backupBusy} accessibilityState={{ disabled: backupBusy, busy: backupBusy }}>
+              {backupBusy ? t("backup.working") : t("backup.save")}
+            </Button>
+            <Button
+              variant="tinted"
+              onPress={restore}
+              disabled={backupBusy}
+              accessibilityState={{ disabled: backupBusy, busy: backupBusy }}
+            >
+              {t("backup.restore")}
+            </Button>
+            <Text
+              accessibilityLiveRegion="polite"
+              className={
+                backupNotice?.bad
+                  ? "text-[13px] leading-[18px] text-destructive"
+                  : "text-[13px] leading-[18px] text-muted-foreground"
+              }
+            >
+              {backupNotice?.text ?? " "}
+            </Text>
+          </View>
+        ) : null}
+
         <View className="mt-group h-hairline bg-border" />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setMove(true)}
+          className="min-h-[64px] flex-row items-center gap-item py-item active:opacity-60"
+        >
+          <View className="flex-1">
+            <Text className="text-[17px] font-semibold leading-[22px]">{t("move.title")}</Text>
+            <Text className="text-[13px] leading-[18px] text-muted-foreground">{t("move.row")}</Text>
+          </View>
+          <SymbolView
+            {...symbolProps("chevron.right")}
+            size={14}
+            tintColor={c.mutedForeground}
+            style={{ width: 14, height: 14 }}
+          />
+        </Pressable>
+        <View className="h-hairline bg-border" />
         <Pressable
           accessibilityRole="button"
           onPress={() => setHelp(true)}
@@ -157,6 +256,7 @@ export default function EnheterScreen() {
         </Text>
       </ScrollView>
       <Troubleshoot visible={help} onClose={() => setHelp(false)} />
+      <MoveAccounts visible={move} onClose={() => setMove(false)} />
     </>
   );
 }

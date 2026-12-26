@@ -3,7 +3,7 @@
 - [x] Scan real QR codes when adding an account
 - [x] Security pass: phone check on every unlock, keys read only on unlock, device-only storage, cover in app switcher (phone parts not tried on an iPhone)
 - [x] BankID unlock through Idura's test environment: the user confirmed it works on their iPhone (25 Dec 2026). The BankID is set once at setup; linking and unlinking under Enheter are removed.
-- [ ] Linking a computer or another device: not built; the switched-off button was removed from Enheter. Asked 26 Dec 2026 how to move accounts (QR code between phones, backup only, or skip); waits on the user's answer.
+- [x] Move accounts to another phone with a QR code (user's choice, 26 Dec 2026): Inställningar → Flytta till en annan telefon shows QR codes after a fresh Face ID check; checked in Quick view and the QR decoded back to the accounts; not tried between two phones.
 - [x] Unlock with biometrics only: the phone's passcode does not open the vault (not tried with real Face ID: the simulator has none enrolled)
 - [x] README: the user edits and pushes it themselves; updated text given in chat, file untouched
 - [x] Unsigned .ipa built on GitHub for Sideloadly (`.github/workflows/ios-ipa.yml`): the user builds and sideloads with it; one run (ea0ab3b) failed only because GitHub had no free Mac runner.
@@ -15,7 +15,7 @@
 - [x] BankID setup screen on first start: signing in creates the vault (rule covered by tests, screen checked in Quick view where BankID is skipped; never run on a phone)
 - [x] Swedish and English: follows the phone's language, switchable under Enheter (checked in Quick view; the phone-language read needs a new .ipa; the iPhone's Face ID and camera permission prompts stay in Swedish)
 
-- [ ] Säkerhetskopia av kontona som överlever ominstallation och går att återställa på en ny iPhone, enbart genom BankID (önskat 25 dec 2026). Förberett 26 dec 2026 (kopians format i `expo/lib/backup.ts`, serverns BankID-kontroll och låsning i `src/lib/backup.server.ts`, med tester) men inte i bruk: ingen skärm, ingen route, ingen lagring. Slås på först när riktigt BankID (betalt avtal) finns, aldrig i testmiljön. Kopian låses upp med enbart BankID, så nyckeln ligger på servern (användarens val). Återstår då: Lovable Cloud för lagringen, en route, skärmarna för att spara och återställa.
+- [ ] Säkerhetskopia genom enbart BankID: byggd klar men avstängd (användarens val 26 dec 2026). Lagring (`vault_backups`), route (`/api/public/backup`), appens flöde och knapparna under Inställningar finns, med tester; i Quick view visas den som avstängd och routen svarar 503. Hela vägen (BankID → spara → återställ) är aldrig körd. Slås på när riktigt BankID finns: byt `BANKID` i `expo/lib/bankid.ts` till produktion och lägg hemligheterna `BACKUP_BANKID_ISSUER`, `BACKUP_BANKID_CLIENT_ID` och `BACKUP_KEY` (32 slumpade byte, base64url) på servern.
 - [x] Felsökningsvy: misslyckade inloggningar loggas på telefonen, och på begäran sammanfattar AI (AI Gateway) de nya felen med orsak och nästa steg. Provad i Quick view med riktigt AI-svar; telefonens anrop till servern är oprovat (förhandsvisningens server hade inte den nya adressen under provet).
 - [x] Säkerhetsgenomgång 26 dec 2026: nycklar sparas aldrig i vanlig lagring på en telefon, lägg till-bladet döljs i appväxlaren, en kontroll i taget på låsskärmen, BankID-svaret väntas högst 20 s, bara stark biometri på Android. Oprovat på telefon.
 - [ ] iPhones frågor om Face ID och kameran på svenska och engelska (`expo/locales/`): inlagt, visar sig först i en ny .ipa.

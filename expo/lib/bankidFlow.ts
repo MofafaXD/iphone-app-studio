@@ -23,7 +23,7 @@ type Failure = "cancelled" | "unavailable" | "failed";
 const TOKEN_TIMEOUT_MS = 20000;
 
 /** Runs one BankID check in the phone's sign-in window and returns who signed in. */
-async function signIn(): Promise<{ subject: string } | Failure> {
+async function signIn(): Promise<{ subject: string; idToken: string } | Failure> {
   if (!crypto || !webBrowser || !secureStore) {
     logSignInError("bankid_unavailable");
     return "unavailable";
@@ -75,7 +75,7 @@ async function signIn(): Promise<{ subject: string } | Failure> {
       return "failed";
     }
     const subject = readIdToken(tokens.id_token, attempt, Math.floor(Date.now() / 1000));
-    if (subject) return { subject };
+    if (subject && typeof tokens.id_token === "string") return { subject, idToken: tokens.id_token };
     logSignInError("bankid_answer_invalid");
     return "failed";
   } catch {
@@ -154,6 +154,24 @@ export async function bankIdCheck(
   }
   if (!(await confirmOwner())) return "cancelled";
   return saveOwner(result.subject);
+}
+
+/**
+ * A fresh BankID answer from the person the vault belongs to, for the server to check. Used only by the backup;
+ * a vault without a BankID, or another person's BankID, gets nothing.
+ */
+export async function bankIdProof(): Promise<{ idToken: string } | "wrong_person" | Failure> {
+  if (!bankIdAvailable) return "unavailable";
+  let linked: string | null;
+  try {
+    linked = await linkedOwner();
+  } catch {
+    return "failed";
+  }
+  if (!linked) return "failed";
+  const result = await signIn();
+  if (typeof result === "string") return result;
+  return mayOpen(linked, result.subject) === "ok" ? { idToken: result.idToken } : "wrong_person";
 }
 
 const listeners = new Set<() => void>();

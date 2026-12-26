@@ -10,6 +10,7 @@ import {
   hotp,
   isValidSecret,
   parseOtpauth,
+  exportCodes,
   parseScan,
   totp,
 } from "./totp";
@@ -119,4 +120,23 @@ test("Google Authenticator's export QR code brings every account over", () => {
   ]);
   // MD5 is in the export format but not in any code Nyckel can make.
   expect(parseScan(migration([[...text(1, "1234567890"), ...text(2, "old"), 0x20, 4]]))).toBe("unsupported");
+});
+
+test("the QR codes that move accounts to another phone bring every account over unchanged", () => {
+  const accounts = [
+    { service: "GitHub", user: "elin", secret: KEY },
+    { service: "Åhléns", user: "", secret: KEY, algorithm: "SHA512" as const, digits: 8 as const },
+    { service: "bank", user: "kund 7", secret: KEY, type: "hotp" as const, counter: 300 },
+    { service: "Steam", user: "elin", secret: KEY, period: 60 },
+    ...Array.from({ length: 9 }, (_, i) => ({ service: `Tjänst ${i}`, user: "", secret: KEY })),
+  ];
+  const codes = exportCodes(accounts);
+  // Twelve ordinary accounts in two codes, and the 60-second one on its own.
+  expect(codes.length).toBe(3);
+  expect(codes[0].startsWith("otpauth-migration://offline?data=")).toBe(true);
+  expect(codes[2].startsWith("otpauth://totp/")).toBe(true);
+  const back = codes.flatMap((code) => parseScan(code) as never[]);
+  const steam = accounts[3];
+  expect(back).toEqual([...accounts.filter((a) => a !== steam), steam]);
+  expect(exportCodes([])).toEqual([]);
 });

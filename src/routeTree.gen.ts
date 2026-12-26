@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicBackupRouteImport } from './routes/api/public/backup'
 import { Route as ApiPublicSigninDiagnosisRouteImport } from './routes/api/public/signin-diagnosis'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicBackupRoute = ApiPublicBackupRouteImport.update({
+  id: '/api/public/backup',
+  path: '/api/public/backup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicSigninDiagnosisRoute =
@@ -26,27 +32,31 @@ const ApiPublicSigninDiagnosisRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/backup': typeof ApiPublicBackupRoute
   '/api/public/signin-diagnosis': typeof ApiPublicSigninDiagnosisRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/backup': typeof ApiPublicBackupRoute
   '/api/public/signin-diagnosis': typeof ApiPublicSigninDiagnosisRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/backup': typeof ApiPublicBackupRoute
   '/api/public/signin-diagnosis': typeof ApiPublicSigninDiagnosisRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/public/signin-diagnosis'
+  fullPaths: '/' | '/api/public/backup' | '/api/public/signin-diagnosis'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/public/signin-diagnosis'
-  id: '__root__' | '/' | '/api/public/signin-diagnosis'
+  to: '/' | '/api/public/backup' | '/api/public/signin-diagnosis'
+  id: '__root__' | '/' | '/api/public/backup' | '/api/public/signin-diagnosis'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicBackupRoute: typeof ApiPublicBackupRoute
   ApiPublicSigninDiagnosisRoute: typeof ApiPublicSigninDiagnosisRoute
 }
 
@@ -57,6 +67,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/backup': {
+      id: '/api/public/backup'
+      path: '/api/public/backup'
+      fullPath: '/api/public/backup'
+      preLoaderRoute: typeof ApiPublicBackupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/signin-diagnosis': {
@@ -71,6 +88,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicBackupRoute: ApiPublicBackupRoute,
   ApiPublicSigninDiagnosisRoute: ApiPublicSigninDiagnosisRoute,
 }
 export const routeTree = rootRouteImport

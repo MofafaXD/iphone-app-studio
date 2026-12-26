@@ -290,6 +290,90 @@ function parseMigration(text: string): ScannedAccount[] | "unknown" | "unsupport
   return accounts;
 }
 
+function base64Encode(bytes: Uint8Array): string {
+  const table = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    out += table[n >> 18] + table[(n >> 12) & 63];
+    out += i + 1 < bytes.length ? table[(n >> 6) & 63] : "=";
+    out += i + 2 < bytes.length ? table[n & 63] : "=";
+  }
+  return out;
+}
+
+function toUtf8(text: string): number[] {
+  const escaped = encodeURIComponent(text);
+  const out: number[] = [];
+  for (let i = 0; i < escaped.length; i++) {
+    if (escaped[i] === "%") {
+      out.push(parseInt(escaped.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else out.push(escaped.charCodeAt(i));
+  }
+  return out;
+}
+
+function varint(value: number): number[] {
+  const out: number[] = [];
+  let rest = value;
+  while (rest >= 128) {
+    out.push((rest % 128) | 0x80);
+    rest = Math.floor(rest / 128);
+  }
+  out.push(rest);
+  return out;
+}
+
+const number = (field: number, value: number) => [field << 3, ...varint(value)];
+const bytes = (field: number, value: readonly number[]) => [(field << 3) | 2, ...varint(value.length), ...value];
+
+/** One account as the `otpauth://` code a service would show. */
+export function toOtpauth(account: ScannedAccount): string {
+  const s = settingsOf(account);
+  const label = account.user ? `${account.service}:${account.user}` : account.service;
+  const extra = s.type === "hotp" ? `&counter=${s.counter}` : `&period=${s.period}`;
+  return (
+    `otpauth://${s.type}/${encodeURIComponent(label)}?secret=${cleanSecret(account.secret)}` +
+    `&issuer=${encodeURIComponent(account.service)}&algorithm=${s.algorithm}&digits=${s.digits}${extra}`
+  );
+}
+
+/** How many accounts go into one export QR code, so that it stays easy to scan from another screen. */
+const PER_CODE = 6;
+
+/**
+ * The texts of the QR codes that move accounts to another phone: Google Authenticator's own transfer format, so
+ * Nyckel and Google Authenticator can both scan them. That format has no place for a code's lifetime, so an account
+ * whose codes do not last 30 seconds gets a QR code of its own in the ordinary format.
+ */
+export function exportCodes(accounts: readonly ScannedAccount[]): string[] {
+  const plain = accounts.filter((a) => settingsOf(a).type === "hotp" || settingsOf(a).period === PERIOD);
+  const own = accounts.filter((a) => !plain.includes(a));
+  const batches = Math.ceil(plain.length / PER_CODE);
+  const out: string[] = [];
+  for (let index = 0; index < batches; index++) {
+    const payload: number[] = [];
+    for (const account of plain.slice(index * PER_CODE, (index + 1) * PER_CODE)) {
+      const s = settingsOf(account);
+      payload.push(
+        ...bytes(1, [
+          ...bytes(1, Array.from(base32Decode(account.secret))),
+          ...bytes(2, toUtf8(account.user || account.service)),
+          ...bytes(3, toUtf8(account.service)),
+          ...number(4, ALGORITHMS.indexOf(s.algorithm) + 1),
+          ...number(5, s.digits === 8 ? 2 : 1),
+          ...number(6, s.type === "hotp" ? 1 : 2),
+          ...(s.type === "hotp" ? number(7, s.counter) : []),
+        ]),
+      );
+    }
+    payload.push(...number(2, 1), ...number(3, batches), ...number(4, index));
+    out.push(`otpauth-migration://offline?data=${encodeURIComponent(base64Encode(Uint8Array.from(payload)))}`);
+  }
+  return [...out, ...own.map(toOtpauth)];
+}
+
 /** Every account a scanned QR code holds: one from a service, or several from Google Authenticator's export. */
 export function parseScan(text: string): ScannedAccount[] | "unknown" | "unsupported" {
   if (/^otpauth-migration:\/\//i.test(text.trim())) return parseMigration(text.trim());

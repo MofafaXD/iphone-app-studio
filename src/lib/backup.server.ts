@@ -1,8 +1,11 @@
+import type { BackupRequest } from "./backup";
+
 /**
- * The server side of the account backup, prepared but not in use: no route calls it and nothing is stored yet.
- * It is turned on only with production BankID, never the test environment, where anyone can issue a test BankID
- * for the same personal number. The backup opens with BankID alone (the user's choice), so its key lives on the
- * server: `seal` and `open` use a key from the server's secrets, and the server checks the BankID answer itself.
+ * The server side of the account backup. It is built complete but switched off: every request is refused until
+ * the server is given a production BankID issuer, its client ID and a key (`backupSwitch`), and the test
+ * environment is never accepted, because there anyone can issue a test BankID for the same personal number.
+ * The backup opens with BankID alone (the user's choice), so its key lives on the server: `seal` and `open` use a
+ * key from the server's secrets, and the server checks the BankID answer itself.
  */
 
 const encoder = new TextEncoder();
@@ -103,5 +106,79 @@ export async function open(sealed: string, key: string, owner: string): Promise<
     return decoder.decode(plain);
   } catch {
     return null;
+  }
+}
+
+export type BackupEnv = { issuer?: string | undefined; clientId?: string | undefined; key?: string | undefined };
+
+/** The settings that switch the backup on, or null while any is missing or the issuer is a test environment. */
+export function backupSwitch(env: BackupEnv): { issuer: string; clientId: string; key: string } | null {
+  if (!backupReady(env) || !env.clientId) return null;
+  return { issuer: env.issuer!.replace(/\/+$/, ""), clientId: env.clientId, key: env.key! };
+}
+
+export type BackupStore = {
+  read: (owner: string) => Promise<string | null>;
+  write: (owner: string, sealed: string) => Promise<void>;
+};
+
+export type BackupAnswer = { status: number; body: { error: string } | { saved: true } | { backup: string } };
+
+const looksLikeBackup = (text: string) => {
+  try {
+    const file = JSON.parse(text) as { v?: unknown; accounts?: unknown } | null;
+    return file?.v === 1 && Array.isArray(file.accounts);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * One backup request from start to end. Nothing is read or written before the BankID answer has been checked, and
+ * a person only ever reaches the copy stored under their own BankID.
+ */
+export async function handleBackup(
+  request: BackupRequest,
+  deps: { env: BackupEnv; keys: (issuer: string) => Promise<readonly Jwk[]>; store: BackupStore; nowSeconds: number },
+): Promise<BackupAnswer> {
+  const on = backupSwitch(deps.env);
+  if (!on) return { status: 503, body: { error: "off" } };
+  let keys: readonly Jwk[];
+  try {
+    keys = await deps.keys(on.issuer);
+  } catch {
+    return { status: 502, body: { error: "bankid_unreachable" } };
+  }
+  const subject = await verifyIdToken(request.idToken, {
+    issuer: on.issuer,
+    clientId: on.clientId,
+    keys,
+    nowSeconds: deps.nowSeconds,
+  });
+  if (!subject) return { status: 401, body: { error: "bankid" } };
+  const owner = await backupOwner(on.issuer, subject);
+  if (request.action === "save") {
+    if (!looksLikeBackup(request.backup)) return { status: 400, body: { error: "invalid" } };
+    await deps.store.write(owner, await seal(request.backup, on.key, owner));
+    return { status: 200, body: { saved: true } };
+  }
+  const sealed = await deps.store.read(owner);
+  if (!sealed) return { status: 404, body: { error: "none" } };
+  const backup = await open(sealed, on.key, owner);
+  return backup === null ? { status: 500, body: { error: "unreadable" } } : { status: 200, body: { backup } };
+}
+
+/** The broker's public signing keys, fetched fresh for each request. */
+export async function fetchKeys(issuer: string): Promise<Jwk[]> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 8000);
+  try {
+    const response = await fetch(`${issuer}/.well-known/jwks`, { signal: stop.signal });
+    if (!response.ok) throw new Error("keys unavailable");
+    const body = (await response.json()) as { keys?: unknown };
+    if (!Array.isArray(body.keys)) throw new Error("keys unavailable");
+    return body.keys as Jwk[];
+  } finally {
+    clearTimeout(timer);
   }
 }

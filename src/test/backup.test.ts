@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { backupOwner, backupReady, type Jwk, open, seal, verifyIdToken } from "@/lib/backup.server";
+import { backupRequest } from "@/lib/backup";
+import { backupOwner, backupReady, type BackupStore, handleBackup, type Jwk, open, seal, verifyIdToken } from "@/lib/backup.server";
 
 const b64 = (bytes: Uint8Array | string) =>
   Buffer.from(typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes).toString("base64url");
@@ -69,5 +70,72 @@ describe("a stored backup", () => {
     expect(await open(sealed, KEY, await backupOwner(issuer, "person-2"))).toBeNull();
     expect(await open(sealed, b64(new Uint8Array(32).fill(8)), owner)).toBeNull();
     expect(await open(`${sealed.slice(0, -2)}AA`, KEY, owner)).toBeNull();
+  });
+});
+
+describe("a backup request", () => {
+  const memory = () => {
+    const rows = new Map<string, string>();
+    const store: BackupStore = {
+      read: async (owner) => rows.get(owner) ?? null,
+      write: async (owner, sealed) => void rows.set(owner, sealed),
+    };
+    return { rows, store };
+  };
+  const backup = JSON.stringify({ v: 1, savedAt: 1, accounts: [{ service: "Google", user: "", secret: "JBSWY3DPEHPK3PXP" }] });
+
+  it("is refused while the backup is off, before any key is fetched or row is touched", async () => {
+    const { jwk, token } = await signer();
+    const { rows, store } = memory();
+    let fetched = 0;
+    const keys = async () => (fetched++, [jwk]);
+    const idToken = await token({ ...claims, iss: "https://nyckel.test.idura.broker" });
+    for (const env of [
+      {},
+      { issuer: "https://nyckel.test.idura.broker", clientId, key: KEY },
+      { issuer, clientId, key: undefined },
+      { issuer, clientId: undefined, key: KEY },
+    ]) {
+      const result = await handleBackup({ action: "save", idToken, backup }, { env, keys, store, nowSeconds: now });
+      expect(result).toEqual({ status: 503, body: { error: "off" } });
+    }
+    expect(fetched).toBe(0);
+    expect(rows.size).toBe(0);
+  });
+
+  it("saves a person's copy sealed and gives it back only to the same BankID", async () => {
+    const { jwk, token } = await signer();
+    const { rows, store } = memory();
+    const deps = { env: { issuer, clientId, key: KEY }, keys: async () => [jwk], store, nowSeconds: now };
+    const mine = await token(claims);
+    expect(await handleBackup({ action: "restore", idToken: mine }, deps)).toEqual({ status: 404, body: { error: "none" } });
+    expect(await handleBackup({ action: "save", idToken: mine, backup }, deps)).toEqual({ status: 200, body: { saved: true } });
+    expect([...rows.values()].join()).not.toContain("JBSWY3DPEHPK3PXP");
+    expect([...rows.keys()].join()).not.toContain("person-1");
+    expect(await handleBackup({ action: "restore", idToken: mine }, deps)).toEqual({ status: 200, body: { backup } });
+    const theirs = await token({ ...claims, sub: "person-2" });
+    expect(await handleBackup({ action: "restore", idToken: theirs }, deps)).toEqual({ status: 404, body: { error: "none" } });
+  });
+
+  it("refuses a BankID answer it cannot verify, and anything that is not a backup", async () => {
+    const { jwk, token } = await signer();
+    const other = await signer();
+    const { rows, store } = memory();
+    const deps = { env: { issuer, clientId, key: KEY }, keys: async () => [jwk], store, nowSeconds: now };
+    const forged = await other.token(claims);
+    expect((await handleBackup({ action: "save", idToken: forged, backup }, deps)).status).toBe(401);
+    expect((await handleBackup({ action: "restore", idToken: forged }, deps)).status).toBe(401);
+    expect((await handleBackup({ action: "save", idToken: await token(claims), backup: "hello" }, deps)).status).toBe(400);
+    expect(rows.size).toBe(0);
+    const down = { ...deps, keys: async () => Promise.reject(new Error("down")) };
+    expect((await handleBackup({ action: "restore", idToken: await token(claims) }, down)).status).toBe(502);
+  });
+
+  it("takes only the two known requests", () => {
+    const idToken = "a".repeat(40);
+    expect(backupRequest.safeParse({ action: "restore", idToken }).success).toBe(true);
+    expect(backupRequest.safeParse({ action: "delete", idToken }).success).toBe(false);
+    expect(backupRequest.safeParse({ action: "restore", idToken, owner: "x" }).success).toBe(false);
+    expect(backupRequest.safeParse({ action: "save", idToken }).success).toBe(false);
   });
 });
